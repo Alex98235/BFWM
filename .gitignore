@@ -101,6 +101,6 @@ build_log.txt
 # Graphify
 graphify-out
 
-# Python (bfwm-tidy tooling)
+# Python
 __pycache__/
 *.pyc

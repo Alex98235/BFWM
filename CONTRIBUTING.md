@@ -20,28 +20,30 @@ cmake --build build --target test-run
 ```
 
 See [doc-devtools/README.md](doc-devtools/README.md) for prerequisites, build
-options, vendored dependencies, and the full optional-tooling list (bfwm-tidy,
+options, vendored dependencies, and the full optional-tooling list (tidygate,
 graphify, profiling, clangd).
 
 ## Before you commit
 
-Install the formatting/lint pre-commit hook once:
+Install the formatting/lint pre-commit hook once per clone (git does not clone
+hooks):
 
 ```sh
-uv run scripts/bfwm_tidy.py install-hook
+uv tool install git+https://github.com/Alex98235/tidygate
+tidygate install-hook
 ```
 
 It runs clang-tidy and clang-format over your staged files and blocks the
 commit on findings. To fix them:
 
 ```sh
-uv run scripts/bfwm_tidy.py analyze        # see what's wrong (staged files, no writes)
-uv run scripts/bfwm_tidy.py fix            # apply clang-tidy fixes
-uv run scripts/bfwm_tidy.py format --write # apply clang-format (format alone is a dry run; --write is required)
+tidygate analyze        # see what's wrong (staged files, no writes)
+tidygate fix            # apply clang-tidy fixes
+tidygate format --write # apply clang-format (format alone is a dry run; --write is required)
 git add -p
 ```
 
-The full story is in [doc-devtools/BFWM_TIDY.md](doc-devtools/BFWM_TIDY.md).
+The full story is in [doc-devtools/TIDYGATE.md](doc-devtools/TIDYGATE.md).
 
 ## Conventions
 
