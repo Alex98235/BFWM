@@ -1,0 +1,13 @@
+# tidygate.toml - BFWM configuration for tidygate.
+# Install the tool first:  uv tool install git+https://github.com/Alex98235/tidygate
+
+# Roots scanned for sources.
+source_roots = ["src", "test/tests"]
+
+# Analysed and formatted, never written. clang-tidy's fixes rewrite tokens
+# inside CBelt's function-like macros and break the build, so tests are fixed
+# by hand (or NOLINTed). test/cbelt is a submodule and is outside source_roots.
+never_fix = ["test/tests"]
+
+# Compile database produced by the cmake build.
+compile_db = "build/compile_commands.json"
