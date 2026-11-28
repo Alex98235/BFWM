@@ -24,8 +24,6 @@ when the option is `OFF`, the normal GNU `ld` build is unchanged.
 - **PerfView** — a self-contained executable; no separate runtime or profile
   files needed. Its GUI does the analysis (CPU flame graphs, thread-time
   analysis, automatic symbol resolution from the PDB next to the exe).
-- [uv](https://docs.astral.sh/uv/) — not required for profiling itself, only if
-  you also use [bfwm-tidy](BFWM_TIDY.md).
 
 ## Capturing
 

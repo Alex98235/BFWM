@@ -83,7 +83,7 @@ git submodule update --init --recursive
 
 ## Development
 
-Contributor setup, the toolchain, and optional tooling (bfwm-tidy, graphify,
+Contributor setup, the toolchain, and optional tooling (tidygate, graphify,
 profiling, clangd) are documented in
 [`doc-devtools/`](doc-devtools/README.md). See also
 [CONTRIBUTING.md](CONTRIBUTING.md).

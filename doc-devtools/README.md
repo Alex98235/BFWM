@@ -146,11 +146,11 @@ None of these are required to build BFWM. Each has its own page.
 
 | Tool | What it's for | Page |
 | --- | --- | --- |
-| **bfwm-tidy** | clang-tidy + clang-format driver, exposed as a CLI and an MCP server; backs the pre-commit hook. Requires [uv](https://docs.astral.sh/uv/). | [BFWM_TIDY.md](BFWM_TIDY.md) |
+| **tidygate** | clang-tidy + clang-format pre-commit gate, exposed as a CLI and an MCP server; backs the pre-commit hook. Requires [uv](https://docs.astral.sh/uv/). | [TIDYGATE.md](TIDYGATE.md) |
 | **graphify** | Code knowledge graph (MCP + git hooks). Requires Python 3.10 and uv. | [GRAPHIFY.md](GRAPHIFY.md) |
 | **PerfView** | ETW profiling of the `BFWM_PROFILE_BUILD` build. | [PROFILING.md](PROFILING.md) |
 | **clangd** | Editor LSP. Configured by `.clangd`; reads the root `compile_commands.json`. | — |
-| **clang-format / clang-tidy** | Formatting + static analysis. Config: `.clang-format`, `.clang-tidy`. Best driven through bfwm-tidy. | [BFWM_TIDY.md](BFWM_TIDY.md) |
+| **clang-format / clang-tidy** | Formatting + static analysis. Config: `.clang-format`, `.clang-tidy`. Best driven through tidygate. | [TIDYGATE.md](TIDYGATE.md) |
 | **Node.js ≥ 20** | Building the docs website (`website/`). | `website/README.md` |
 
 ### Editor / LSP
