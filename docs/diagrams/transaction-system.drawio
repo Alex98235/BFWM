@@ -22,10 +22,10 @@
                 <mxCell id="p3" parent="cL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontSize=11;" value="&lt;b&gt;Self-wrapping helpers&lt;/b&gt;&lt;br&gt;&lt;i&gt;only&lt;/i&gt; commit if they opened it:&lt;br&gt;FocusWindow · Workspace::ApplyLayout&lt;br&gt;WorkspaceActivate · RestoreDesktopState" vertex="1">
                     <mxGeometry height="78" width="348" x="16" y="166" as="geometry"/>
                 </mxCell>
-                <mxCell id="p4" parent="cL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontSize=11;" value="&lt;b&gt;ProcessReconcile()&lt;/b&gt; main.cpp:440&lt;br&gt;&lt;b&gt;HarvestMissedWindows()&lt;/b&gt; events.cpp:799" vertex="1">
+                <mxCell id="p4" parent="cL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontSize=11;" value="&lt;b&gt;ProcessReconcile()&lt;/b&gt; main.cpp:424&lt;br&gt;&lt;b&gt;HarvestMissedWindows()&lt;/b&gt; events.cpp:799" vertex="1">
                     <mxGeometry height="56" width="348" x="16" y="252" as="geometry"/>
                 </mxCell>
-                <mxCell id="p5" parent="cL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontSize=11;" value="&lt;b&gt;CommitMonitorVisibility()&lt;/b&gt; monitor.cpp:605&lt;br&gt;&lt;b&gt;Move-workspace-to-monitor&lt;/b&gt; handlers.cpp:1189" vertex="1">
+                <mxCell id="p5" parent="cL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontSize=11;" value="&lt;b&gt;CommitMonitorVisibility()&lt;/b&gt; monitor.cpp:602&lt;br&gt;&lt;b&gt;Move-workspace-to-monitor&lt;/b&gt; handlers.cpp:1188" vertex="1">
                     <mxGeometry height="56" width="348" x="16" y="316" as="geometry"/>
                 </mxCell>
                 <mxCell id="nL" parent="cL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#E9D58A;html=1;fontSize=10;align=left;verticalAlign=top;spacingLeft=6;" value="&lt;b&gt;Sharp edge:&lt;/b&gt; there is no depth counter. A nested Begin() is a silent no-op, so a callee that calls Begin()+Commit() itself (the p2/p5 unguarded sites) would flush the caller&#39;s batch early. The self-wrapping helpers exist to avoid exactly that." vertex="1">
@@ -76,13 +76,13 @@
                 <mxCell id="r6" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontSize=11;" value="&lt;b&gt;P6 · :524 · OP_BORDER_COLOR, OP_CLOSE_WINDOW&lt;/b&gt;&lt;br&gt;SetOverlayColor() / SendMessageTimeout(WM_CLOSE, 2000ms)" vertex="1">
                     <mxGeometry height="52" width="528" x="16" y="346" as="geometry"/>
                 </mxCell>
-                <mxCell id="r7" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontSize=11;" value="&lt;b&gt;P7 · :535 · OP_REDRAW_BORDER, OP_REDRAW_CONTENT&lt;/b&gt;&lt;br&gt;RedrawWindow(RDW_UPDATENOW)" vertex="1">
+                <mxCell id="r7" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontSize=11;" value="&lt;b&gt;P7 · :535 · OP_REDRAW_BORDER, OP_REDRAW_CONTENT&lt;/b&gt;&lt;br&gt;RedrawWindow(RDW_UPDATENOW) — RDW_FRAME / RDW_INVALIDATE" vertex="1">
                     <mxGeometry height="52" width="528" x="16" y="408" as="geometry"/>
                 </mxCell>
                 <mxCell id="r8" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontSize=11;" value="&lt;b&gt;P8 · :545 · OP_SHOW_WINDOW, OP_HIDE_WINDOW, OP_BAR_VISIBILITY&lt;/b&gt;&lt;br&gt;ShowWindow() / Bar::Show() · Bar::Hide()" vertex="1">
                     <mxGeometry height="52" width="528" x="16" y="470" as="geometry"/>
                 </mxCell>
-                <mxCell id="r9" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontSize=11;" value="&lt;b&gt;:565 · RestackWorkspaceLayers()&lt;/b&gt;  &amp;lt;outside the op loop&amp;gt;&lt;br&gt;direct BFWMSetWindowPosEx around focused_hwnd, layered cache" vertex="1">
+                <mxCell id="r9" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontSize=11;" value="&lt;b&gt;:570 · RestackWorkspaceLayers()&lt;/b&gt;  &amp;lt;outside the op loop&amp;gt;&lt;br&gt;direct BFWMSetWindowPosEx around focused_hwnd, layered cache" vertex="1">
                     <mxGeometry height="52" width="528" x="16" y="532" as="geometry"/>
                 </mxCell>
                 <mxCell id="r10" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontSize=11;" value="&lt;b&gt;P9 · :556 · OP_FOCUS_WINDOW&lt;/b&gt;&lt;br&gt;FocusWindowImmediate() → queues borders/redraws for P10" vertex="1">
@@ -91,10 +91,10 @@
                 <mxCell id="r11" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontSize=11;" value="&lt;b&gt;P10 · :572 · OP_BORDER_COLOR, OP_REDRAW_BORDER,&lt;br&gt;OP_UPDATE_FOCUS_TRACKING, OP_MINIMIZE_WINDOW&lt;/b&gt;&lt;br&gt;focus wins by queue position — active border beats relayout inactives" vertex="1">
                     <mxGeometry height="66" width="528" x="16" y="656" as="geometry"/>
                 </mxCell>
-                <mxCell id="r12" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3EEFF;strokeColor=#B9A6F0;fontSize=11;" value="&lt;b&gt;:585 · FlushOverlayRings()&lt;/b&gt; → ReconcileOverlay + FlushOverlay&lt;br&gt;ONE DComp commit, then ForceDwmComposite() = DwmFlush()" vertex="1">
+                <mxCell id="r12" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontSize=11;" value="&lt;b&gt;:585 · FlushOverlayRings()&lt;/b&gt; → ReconcileOverlay + FlushOverlay&lt;br&gt;repaint + UpdateLayeredWindow per dirty strip, then ForceDwmComposite() = DwmFlush()" vertex="1">
                     <mxGeometry height="52" width="528" x="16" y="732" as="geometry"/>
                 </mxCell>
-                <mxCell id="r13" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontSize=11;" value="&lt;b&gt;:590 · ClearOps(); in_transaction = FALSE&lt;/b&gt;" vertex="1">
+                <mxCell id="r13" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontSize=11;" value="&lt;b&gt;:591 · ClearOps(); in_transaction = FALSE&lt;/b&gt;" vertex="1">
                     <mxGeometry height="40" width="528" x="16" y="794" as="geometry"/>
                 </mxCell>
                 <mxCell id="rNote" parent="cR" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF9DB;strokeColor=#E9D58A;fontSize=10;align=left;verticalAlign=top;spacingLeft=6;" value="&lt;b&gt;Why this order:&lt;/b&gt; DWM must see the final cloak state before any SetWindowPos (P1); style changes and z-order must land before geometry (P2, P3) or the engine tiles to stale frames; focus runs last and re-queues its own border/redraw so the active border can never be overwritten by an inactive one queued during the relayout." vertex="1">
@@ -106,7 +106,7 @@
                 <mxCell id="wA" parent="cW" style="text;html=1;align=left;verticalAlign=top;fontSize=11;spacingLeft=4;" value="&lt;b&gt;OP_MOVE_WINDOW&lt;/b&gt; → PlacementIssueMove (async)&lt;br&gt;&lt;b&gt;OP_RELAYOUT_WORKSPACE&lt;/b&gt; → Workspace::ApplyLayout&lt;br&gt;&lt;b&gt;OP_BORDER_COLOR&lt;/b&gt; → Window::SetOverlayColor (if visible)&lt;br&gt;&lt;b&gt;OP_CLOAK_WINDOW&lt;/b&gt; → SetWindowCloakState (DWM)&lt;br&gt;&lt;b&gt;OP_CLOSE_WINDOW&lt;/b&gt; → WM_CLOSE, 2 s timeout &lt;i&gt;(no producer)&lt;/i&gt;&lt;br&gt;&lt;b&gt;OP_FOCUS_WINDOW&lt;/b&gt; → FocusWindowImmediate&lt;br&gt;&lt;b&gt;OP_ZORDER&lt;/b&gt; → SetWindowPos(ASYNCWINDOWPOS)&lt;br&gt;&lt;b&gt;OP_SHOW_WINDOW&lt;/b&gt; → ShowWindow(SW_SHOW)" vertex="1">
                     <mxGeometry height="200" width="386" x="16" y="36" as="geometry"/>
                 </mxCell>
-                <mxCell id="wB" parent="cW" style="text;html=1;align=left;verticalAlign=top;fontSize=11;spacingLeft=4;" value="&lt;b&gt;OP_HIDE_WINDOW&lt;/b&gt; → &lt;i&gt;never emitted&lt;/i&gt; (QueueHideWindow emits SHOW{visible=0})&lt;br&gt;&lt;b&gt;OP_SET_WINDOW_STYLE&lt;/b&gt; → SetWindowLongW + FRAMECHANGED&lt;br&gt;&lt;b&gt;OP_REDRAW_BORDER&lt;/b&gt; → RedrawWindow(RDW_FRAME)&lt;br&gt;&lt;b&gt;OP_REDRAW_CONTENT&lt;/b&gt; → RedrawWindow(RDW_INVALIDATE)&lt;br&gt;&lt;b&gt;OP_MINIMIZE_WINDOW&lt;/b&gt; → ShowWindow(SW_MINIMIZE) &lt;i&gt;(no producer)&lt;/i&gt;&lt;br&gt;&lt;b&gt;OP_UPDATE_FOCUS_TRACKING&lt;/b&gt; → no-op (handled inline)&lt;br&gt;&lt;b&gt;OP_BAR_VISIBILITY&lt;/b&gt; → Bar::Show / Bar::Hide" vertex="1">
+                <mxCell id="wB" parent="cW" style="text;html=1;align=left;verticalAlign=top;fontSize=11;spacingLeft=4;" value="&lt;b&gt;OP_HIDE_WINDOW&lt;/b&gt; → &lt;i&gt;never emitted&lt;/i&gt; (QueueHideWindow emits SHOW{visible=0})&lt;br&gt;&lt;b&gt;OP_SET_WINDOW_STYLE&lt;/b&gt; → SetWindowLongW + FRAMECHANGED&lt;br&gt;&lt;b&gt;OP_REDRAW_BORDER&lt;/b&gt; → RedrawWindow(RDW_FRAME|RDW_UPDATENOW)&lt;br&gt;&lt;b&gt;OP_REDRAW_CONTENT&lt;/b&gt; → RedrawWindow(RDW_INVALIDATE|RDW_UPDATENOW)&lt;br&gt;&lt;b&gt;OP_MINIMIZE_WINDOW&lt;/b&gt; → ShowWindow(SW_MINIMIZE) &lt;i&gt;(no producer)&lt;/i&gt;&lt;br&gt;&lt;b&gt;OP_UPDATE_FOCUS_TRACKING&lt;/b&gt; → no-op (handled inline)&lt;br&gt;&lt;b&gt;OP_BAR_VISIBILITY&lt;/b&gt; → Bar::Show / Bar::Hide" vertex="1">
                     <mxGeometry height="200" width="386" x="418" y="36" as="geometry"/>
                 </mxCell>
                 <mxCell id="warn" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDECEC;strokeColor=#EBA3A3;fontSize=11;align=left;verticalAlign=top;spacingLeft=6;strokeWidth=2;" value="&lt;b&gt;Known defect — ops queued during P4 can be lost&lt;/b&gt;&lt;br&gt;ApplyLayout runs in P4 and may queue OP_CLOAK_WINDOW (CloakInactiveWorkspaces), OP_SET_WINDOW_STYLE and OP_ZORDER. P1–P3 have already run and no later pass consumes those kinds, so ClearOps() discards them at :591. Only the moves and border colours it queues survive (P5/P6). Today it is masked because CloakInactiveWorkspaces skips windows already cloaked." vertex="1">
@@ -151,12 +151,12 @@
                         <mxPoint x="814" y="298" as="targetPoint"/>
                     </mxGeometry>
                 </mxCell>
-                <object label="Based on commit 137651a (2026-11-27) · src/transaction/**, src/core/main_context.h" basedOn="137651a" date="2026-11-27" covers="src/transaction/operation.h;src/transaction/transaction.h;src/transaction/transaction.cpp;src/core/main_context.h" id="prov">
+                <object label="Based on commit 0b0fa1a (2026-11-29) · src/transaction/**, src/core/main_context.h" basedOn="0b0fa1a" date="2026-11-29" covers="src/transaction/operation.h;src/transaction/transaction.h;src/transaction/transaction.cpp;src/core/main_context.h" id="prov">
                     <mxCell parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#8A94A6;" vertex="1">
                         <mxGeometry height="24" width="560" x="880" y="1130" as="geometry"/>
                     </mxCell>
                 </object>
-                <mxCell id="legend" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#8A94A6;" value="Legend: blue = main thread · green = worker thread · purple = compositor/DComp · yellow = queued state · red = sharp edge" vertex="1">
+                <mxCell id="legend" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=10;fontColor=#8A94A6;" value="Legend: blue = main-thread path · green = event/focus path (also main thread) · grey = outside the op loop · yellow = queued state · red = sharp edge" vertex="1">
                     <mxGeometry height="24" width="820" x="40" y="1130" as="geometry"/>
                 </mxCell>
             </root>
