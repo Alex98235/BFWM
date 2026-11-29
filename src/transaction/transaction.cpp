@@ -72,9 +72,9 @@ inline void ApplyBarVisibility(struct SharedState *shared,
 /**
  * @brief Mark a window's border overlay ring dirty.
  *
- * The ring is converged once per commit by FlushOverlayRings (one wait + sync
- * + paint). No per-op sync or paint happens here. No-op when the window has no
- * overlay.
+ * The ring is converged once per commit by FlushOverlayRings: one reconcile
+ * per window, then a sync that repaints and uploads only when dirty. No
+ * per-op sync or paint happens here. No-op when the window has no overlay.
  */
 inline void MarkWindowOverlayDirty(struct MainContext *main, HWND hwnd) {
    Window *win = main->windows->FindByHwnd(hwnd);
@@ -82,10 +82,12 @@ inline void MarkWindowOverlayDirty(struct MainContext *main, HWND hwnd) {
       win->MarkOverlayDirty();
 }
 
-/* Commit-end overlay flush: converge every dirty ring (color + position) with
- * one wait + sync + paint, then present everything with ONE DirectComposition
- * commit. Runs after the passes so the last color wins and the async layout
- * moves have been issued. */
+/* Commit-end overlay flush: reconcile every ring, then sync it. A ring is
+ * four WS_EX_LAYERED strips; a dirty strip is repainted into its DIB and
+ * presented with its own UpdateLayeredWindow call. There is no compositor
+ * object and nothing is batched, so a clean ring costs a position check.
+ * Runs after the passes so the last color wins and the async layout moves
+ * have been issued. */
 inline void FlushOverlayRings(struct MainContext *main) {
    for (const auto &window : main->windows->Windows()) {
       Window *win = window.get();
@@ -582,9 +584,11 @@ void BFWMTransactionCommit(struct SharedState *shared,
       }
    }
 
-   // Commit-end overlay flush: one wait + sync + paint per dirty ring, then
-   // ONE DirectComposition commit. The last color of the commit wins (focus
-   // marks at Pass 9/10 override the relayout inactives of Pass 4/6).
+   // Commit-end overlay flush: reconcile and sync every ring; a dirty strip is
+   // repainted and presented through UpdateLayeredWindow. ForceDwmComposite
+   // below (DwmFlush) waits for DWM to compose the result. The last color of
+   // the commit wins (focus marks at Pass 9/10 override the relayout
+   // inactives of Pass 4/6).
    FlushOverlayRings(main);
 
    // Clear the queue

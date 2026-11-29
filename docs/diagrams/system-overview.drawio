@@ -96,7 +96,7 @@
                         <mxPoint x="153" y="278" as="sourcePoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="extSurface" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontSize=11;align=left;verticalAlign=middle;spacingLeft=8;" value="&lt;b&gt;Visible result&lt;/b&gt; — tiled windows, per-window border rings (DirectComposition), status bar, toasts. All produced by the commit pass, never by a handler directly." vertex="1">
+                <mxCell id="extSurface" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontSize=11;align=left;verticalAlign=middle;spacingLeft=8;" value="&lt;b&gt;Visible result&lt;/b&gt; — tiled windows, per-window border rings (four layered strips each), status bar, toasts. All produced by the commit pass, never by a handler directly." vertex="1">
                     <mxGeometry height="56" width="1120" x="40" y="834" as="geometry"/>
                 </mxCell>
                 <mxCell id="e1" edge="1" parent="1" source="extOS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8A94A6;fontColor=#5A626E;labelBackgroundColor=default;defaultLabelBackgroundColor=page;fontSize=10;" target="wA" value="low-level hooks">

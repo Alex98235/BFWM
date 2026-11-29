@@ -47,8 +47,8 @@ content where the two disagree.
 ## Conventions
 
 - **Colour encodes ownership**: blue = main thread, green = worker thread,
-  yellow = queued or shared state, purple = Lua / DirectComposition, grey =
-  external, red = sharp edge.
+  yellow = queued or shared state, purple = Lua, grey = external, red = sharp
+  edge.
 - **Red boxes are claims about the code** as drawn, not instructions. Verify
   before acting on them.
 - **Dashed arrows** mean a delayed or asynchronous relationship.
