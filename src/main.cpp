@@ -499,9 +499,8 @@ inline void MainLoop(SharedState *shared, WorkerContext *worker,
 
       ProcessKeystrokes(shared, worker, main);
 
-      /* Converge async moves at a throttled cadence while any layout move is
-       * in flight or pending. Stops automatically: moves_in_flight is cleared
-       * once every window has settled. */
+      // Converge async moves: delegates to WindowManager which issues pending
+      // rects, checks landings, and re-runs layout while any window is busy.
       ConvergeAsyncMoves(shared, main);
 
       /* Deadline backstop for the focus intent: retires an armed intent whose

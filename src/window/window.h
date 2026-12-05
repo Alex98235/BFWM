@@ -172,12 +172,6 @@ class Window {
    LONG saved_exstyle_ = 0;
    int rule_target_workspace_ = -1;
    std::unique_ptr<Overlay> overlay_;
-   std::optional<RECT> last_issued_ = std::nullopt;
-   std::optional<RECT> last_landed_ = std::nullopt;
-   ULONGLONG last_issue_time_ = 0;
-   BOOL move_in_flight_ = FALSE;
-   BOOL cross_monitor_trusted_ = FALSE;
-   int stuck_failures_ = 0;
    BOOL cloaked_ = FALSE;
 };
 

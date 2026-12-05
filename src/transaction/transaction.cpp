@@ -95,9 +95,7 @@ inline void ApplyOperation(struct SharedState *shared, struct MainContext *main,
           .bottom = operation->op_types.move_rect.y +
                     operation->op_types.move_rect.height,
       };
-      // OP_OVERLAY_MOVE: geometry converges at the commit-end flush, which
-      // waits for the async move to land at this rect. Ungated single-shot
-      // issue (no backpressure, no moves_in_flight) — see placement.h.
+      // Ungated single-shot issue (no backpressure) — see placement.h.
       Window *win = main->windows->FindByHwnd(operation->hwnd);
       if (win != nullptr)
          PlacementIssueMove(win, &r, shared, main);

@@ -89,7 +89,7 @@ void ClampRectWithInsets(RECT *rect, RECT const *bounds,
  * @brief Issue backpressure-gated async moves for every managed window in the
  *        workspace.
  *
- * Recomputed each pass: moves_in_flight is reset to FALSE at the top and set
+ * Recomputed each pass: the busy flag starts FALSE and is set
  * TRUE while any window still needs a move (issued or waiting for an in-flight
  * move to land), driving the main-loop convergence pass. Runs inside a
  * transaction when WorkspaceApplyLayout is the caller; the inactive-border
@@ -97,8 +97,7 @@ void ClampRectWithInsets(RECT *rect, RECT const *bounds,
  *
  * @param workspace The workspace to place
  * @param shared The BFWM shared state
- * @param main   The main-thread context (moves_in_flight is recomputed each
- * pass)
+ * @param main   The main-thread context
  */
 void PlacementApply(Workspace *workspace, struct SharedState *shared,
                     struct MainContext *main);
@@ -106,11 +105,10 @@ void PlacementApply(Workspace *workspace, struct SharedState *shared,
 /**
  * @brief Ungated single-shot move issue (no backpressure gate).
  *
- * Issues a move and records it as last_issued for the gate's landed check,
- * without touching moves_in_flight (single-shot paths such as
- * OP_MOVE_WINDOW / floating-center moves must not trigger the convergence
- * pass while a window is mid-move). The border ring is marked dirty here,
- * marking the ring dirty; the commit-end flush syncs to the latest geometry.
+ * Issues a move directly, bypassing the convergence pass. Used for
+ * single-shot paths that should not trigger the convergence loop
+ * (OP_MOVE_WINDOW, floating-center moves). The border ring is marked
+ * dirty here; the commit-end flush syncs to the latest geometry.
  *
  * @param win  The window to move
  * @param rect The desired frame rect

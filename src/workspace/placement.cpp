@@ -369,7 +369,7 @@ void AdoptStuckLayouts(struct SharedState *shared, struct MainContext *main) {
    if (adopted != FALSE) {
       /* The tree changed, so relayout: this issues the moves that pull every
        * window (the adopted one and its resized siblings) onto their new slots
-       * and refreshes their borders. Do NOT clear moves_in_flight afterwards —
+       * and refreshes their borders. Do NOT clear moves_in_flight afterwards -
        * PlacementApply has already recomputed it, and when the stall timer has
        * not elapsed the adopted move is DEFERred and needs the convergence
        * pass to land. Forcing the flag off would strand the new layout
