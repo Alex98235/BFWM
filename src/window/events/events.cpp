@@ -1097,13 +1097,11 @@ void ProcessMoveSizeEnd(SharedState *shared, MainContext *main, HWND hwnd) {
    main->resize_hwnd = nullptr;
 
    // ── Settled: clear any in-flight layout move ──
-   // The window's move/size operation ended, so it is at its final rect —
-   // whether it landed at the issued rect (layout move) or somewhere else
-   // (user drag, app-driven move). Clearing the flag lets the commit-end
-   // flush sync the ring to the settled rect immediately.
+   // The window's move/size operation ended, so it is at its final rect.
+   // WM will pick it up on the next Tick() and re-sync the ring.
    Window *settled_win = main->windows->FindByHwnd(hwnd);
    if (settled_win != nullptr) {
-      settled_win->SetMoveInFlight(FALSE);
+      main->wm.ClearStuck(hwnd);
    }
 
    // ── Transition detection ──

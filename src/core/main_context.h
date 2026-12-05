@@ -150,11 +150,6 @@ struct MainContext {
    /** @{ */
    /// TRUE while WorkspaceApplyLayout is active
    BOOL applying_layout = FALSE;
-   /// TRUE while any async layout move is in flight or pending; drives the
-   /// main-loop convergence pass (see MainLoop in main.c).
-   BOOL moves_in_flight = FALSE;
-   /// Next GetTickCount64() deadline for the throttled move-convergence pass.
-   ULONGLONG move_check_deadline = 0;
    /// Pending bar refresh request (BAR_UPDATE_NONE when clean); consumed at
    /// the end of each MainLoop iteration by the composition root.
    enum BarUpdateKind bar_update = BAR_UPDATE_NONE;

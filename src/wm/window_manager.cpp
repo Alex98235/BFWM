@@ -103,13 +103,24 @@ auto WindowManager::Tick(struct SharedState *shared,
     * (replaces old ConvergeAsyncMoves throttled cadence). */
    if ((busy != FALSE) && (main->focused_workspace != nullptr)) {
       ULONGLONG now = GetTickCount64();
-      if (now >= main->move_check_deadline) {
-         main->move_check_deadline = now + MOVE_CHECK_INTERVAL_MS;
+      if (now >= move_check_deadline_) {
+         move_check_deadline_ = now + MOVE_CHECK_INTERVAL_MS;
          main->focused_workspace->ApplyLayout(shared, main);
       }
    }
 
    return busy;
+}
+
+auto WindowManager::StuckFailuresOf(HWND hwnd) -> int {
+   Slot *slot = Find(hwnd);
+   return (slot != nullptr) ? slot->move.stuck_failures : 0;
+}
+
+void WindowManager::ClearStuck(HWND hwnd) {
+   Slot *slot = Find(hwnd);
+   if (slot != nullptr)
+      slot->move.stuck_failures = 0;
 }
 
 void WindowManager::RemoveWindow(HWND hwnd) {

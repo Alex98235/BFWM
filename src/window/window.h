@@ -137,54 +137,6 @@ class Window {
    void AssertOverlayZOrder();
    /** @} */
 
-   /** @name Async move backpressure
-    * @{ */
-   /// Whether a layout move has ever been issued for this window. A window
-   /// that has never been issued a move is by definition at rest.
-   [[nodiscard]] auto HasLastIssued() const -> bool {
-      return last_issued_.has_value();
-   }
-   /// Last issued layout rect; callers MUST check HasLastIssued() first.
-   [[nodiscard]] auto LastIssued() const -> RECT {
-      // NOLINTNEXTLINE
-      return *last_issued_;
-   }
-   void SetLastIssued(RECT value) { last_issued_ = value; }
-   /// Last rect that was verifiably confirmed landed (current == desired).
-   [[nodiscard]] auto HasLastLanded() const -> bool {
-      return last_landed_.has_value();
-   }
-   /// Last landed layout rect; callers MUST check HasLastLanded() first.
-   [[nodiscard]] auto LastLanded() const -> RECT {
-      // NOLINTNEXTLINE
-      return *last_landed_;
-   }
-   void SetLastLanded(RECT value) { last_landed_ = value; }
-   /// Whether a layout move is currently in flight (issued, not yet landed).
-   [[nodiscard]] auto MoveInFlight() const -> BOOL { return move_in_flight_; }
-   void SetMoveInFlight(BOOL value) { move_in_flight_ = value; }
-   [[nodiscard]] auto LastIssueTime() const -> ULONGLONG {
-      return last_issue_time_;
-   }
-   void SetLastIssueTime(ULONGLONG value) { last_issue_time_ = value; }
-   /// Whether the last issued move crossed monitors; while set, the landing
-   /// gate trusts the app's own post-DPI rect once the window reaches the
-   /// destination monitor (see MaybeIssueMove in placement.cpp).
-   [[nodiscard]] auto IsCrossMonitorTrusted() const -> BOOL {
-      return cross_monitor_trusted_;
-   }
-   void SetCrossMonitorTrusted(BOOL value) { cross_monitor_trusted_ = value; }
-   /// Consecutive layout moves issued for this window that never landed
-   /// (current rect never reached the last issued rect). Incremented by
-   /// MaybeIssueMove on every stalled re-issue and reset on landing or a fresh
-   /// layout intent. Drives the adopt-the-rect escape for apps that enforce
-   /// their own size (see AdoptStuckLayouts in placement.cpp); a count is used
-   /// because the re-issue loop resets LastIssueTime every
-   /// MOVE_STALL_TIMEOUT_MS, so a time-since-issue gate can never mature.
-   [[nodiscard]] auto StuckFailures() const -> int { return stuck_failures_; }
-   void SetStuckFailures(int value) { stuck_failures_ = value; }
-   /** @} */
-
    /** @name Cloak state
     * @{ */
    [[nodiscard]] auto IsCloaked() const -> BOOL { return cloaked_; }

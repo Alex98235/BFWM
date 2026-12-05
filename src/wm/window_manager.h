@@ -80,6 +80,18 @@ class WindowManager {
    auto Tick(struct SharedState *shared, struct MainContext *main) -> BOOL;
 
    /**
+    * @brief Return the stuck-failure count for a window (used by
+    *        AdoptStuckLayouts to decide whether to float a refusing window).
+    */
+   auto StuckFailuresOf(HWND hwnd) -> int;
+
+   /**
+    * @brief Clear the stuck-failure count (called by AdoptStuckLayouts after
+    *        adopting the window's rect into the layout tree).
+    */
+   void ClearStuck(HWND hwnd);
+
+   /**
     * @brief Remove the entry for a window that is being destroyed.
     */
    void RemoveWindow(HWND hwnd);
@@ -93,6 +105,9 @@ class WindowManager {
    Slot *slots_ = nullptr;
    size_t count_ = 0;
    size_t capacity_ = 0;
+   /// Throttled cadence deadline for re-running focused workspace layout
+   /// while any move is in flight or pending.
+   ULONGLONG move_check_deadline_ = 0;
 
    auto Find(HWND hwnd) -> Slot *;
    auto FindOrCreate(HWND hwnd) -> Slot *;

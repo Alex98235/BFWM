@@ -114,33 +114,13 @@ enum {
    RECONCILE_MAX_WAIT_MS = 5000,
 };
 
-/// Throttled cadence of the async-move convergence pass (see
-/// ConvergeAsyncMoves).
-#define MOVE_CHECK_INTERVAL_MS 33U
-
 /**
- * @brief Converge async moves at a throttled cadence while any layout move is
- *        in flight or pending.
- *
- * When a layout move was issued but has not yet landed (app slower than the
- * keystroke cadence), re-runs the layout for the focused workspace so the gate
- * in PlacementApply issues the latest desired rect as soon as the in-flight
- * move lands, guaranteeing the window ends exactly where the layout says even
- * after the last keystroke. Stops automatically: moves_in_flight is cleared
- * once every window has settled. ApplyLayout self-wraps a transaction
- * when not already in one, so no explicit transaction calls are needed here.
- *
- * @param shared The shared state
- * @param main   The main-thread context
+ * @brief Main-loop convergence pass: delegates to WindowManager::Tick()
+ *        which issues pending moves, checks landings, and re-runs the
+ *        focused workspace layout while any window is still busy.
  */
 inline void ConvergeAsyncMoves(SharedState *shared, MainContext *main) {
-   if ((main->moves_in_flight != 0) &&
-       GetTickCount64() >= main->move_check_deadline) {
-      main->move_check_deadline = GetTickCount64() + MOVE_CHECK_INTERVAL_MS;
-      if (main->focused_workspace != nullptr) {
-         main->focused_workspace->ApplyLayout(shared, main);
-      }
-   }
+   main->wm.Tick(shared, main);
 }
 
 /**
