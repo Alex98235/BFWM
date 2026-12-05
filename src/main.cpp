@@ -27,6 +27,7 @@
 #include "window/border/overlay.h"
 #include "window/events/events.h"
 #include "wm/wm_worker.h"
+#include "wm/window_manager.h"
 #include "workspace/placement.h"
 #include "workspace/workspace.h"
 #include <clocale>
@@ -526,10 +527,9 @@ inline void MainLoop(SharedState *shared, WorkerContext *worker,
 
       ProcessKeystrokes(shared, worker, main);
 
-      /* Converge async moves at a throttled cadence while any layout move is
-       * in flight or pending. Stops automatically: moves_in_flight is cleared
-       * once every window has settled. */
-      ConvergeAsyncMoves(shared, main);
+      /* WindowManager convergence tick: drives async position while any
+       * layout move is in flight. */
+      main->wm.Tick(shared, main);
 
       /* Deadline backstop for the focus intent: retires an armed intent whose
        * planned target never landed. */

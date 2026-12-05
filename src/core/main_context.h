@@ -22,6 +22,7 @@
 #include "../system/exec_cache.h"
 #include "../transaction/transaction.h"
 #include "../window/rules/rules.h"
+#include "../wm/window_manager.h"
 #include "../window/window.h"
 #include "../workspace/workspace.h"
 
@@ -147,6 +148,8 @@ struct MainContext {
    /** @{ */
    /// TRUE while WorkspaceApplyLayout is active
    BOOL applying_layout = FALSE;
+   /// WindowManager convergence engine
+   ::WindowManager wm;
    /// TRUE while any async layout move is in flight or pending; drives the
    /// main-loop convergence pass (see MainLoop in main.c).
    BOOL moves_in_flight = FALSE;
