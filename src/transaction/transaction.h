@@ -72,8 +72,6 @@ class TransactionState {
    void QueueRedrawContent(HWND hwnd);
    /// Queue a minimize operation.
    void QueueMinimizeWindow(HWND hwnd);
-   /// Queue a bar-visibility operation.
-   void QueueBarVisibility(HWND hwnd, BOOL enabled);
 
    // Access for the free BFWMTransactionCommit orchestration (keep minimal)
    [[nodiscard]] auto IsInTransaction() const -> BOOL {

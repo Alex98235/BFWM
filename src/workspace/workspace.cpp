@@ -92,7 +92,7 @@ inline void LowerFullscreenWindows(HWND hwnd, Workspace *hwnd_workspace,
 // ── Fullscreen transition helpers ──
 
 inline void LowerPreviousFullscreen(HWND old_hwnd, BOOL old_valid,
-                                    struct SharedState *shared,
+                                    SharedState * /*shared*/,
                                     struct MainContext *main) {
    if (old_valid == FALSE)
       return;
@@ -101,40 +101,17 @@ inline void LowerPreviousFullscreen(HWND old_hwnd, BOOL old_valid,
    if ((old_win == nullptr) || (old_win->IsFullscreen() == FALSE))
       return;
 
-   Workspace *old_workspace = FindWorkspaceByHwnd(shared, main, old_hwnd);
    BFWMSetWindowZ(old_hwnd, BFWM_Z_NOTOPMOST);
    BFWMSetWindowZ(old_hwnd, BFWM_Z_BOTTOM);
-   if (old_workspace == nullptr)
-      return;
-
-   Monitor *old_mon = FindMonitorByWorkspace(shared, main, old_workspace);
-   if (old_mon == nullptr)
-      return;
-
-   if (old_mon->GetFullscreenCount() > 0)
-      old_mon->DecrementFullscreenCount();
-   if (old_mon->GetFullscreenCount() == 0 && (old_mon->GetBar() != nullptr))
-      old_mon->GetBar()->Show();
 }
 
-inline void RaiseNewFullscreen(HWND hwnd, struct SharedState *shared,
+inline void RaiseNewFullscreen(HWND hwnd, struct SharedState * /*shared*/,
                                struct MainContext *main) {
    Window *new_win = main->windows->FindByHwnd(hwnd);
    if ((new_win == nullptr) || (new_win->IsFullscreen() == 0))
       return;
 
    BFWMSetWindowZ(hwnd, BFWM_Z_TOPMOST);
-   Workspace *new_workspace = FindWorkspaceByHwnd(shared, main, hwnd);
-   if (new_workspace == nullptr)
-      return;
-
-   Monitor *new_mon = FindMonitorByWorkspace(shared, main, new_workspace);
-   if (new_mon == nullptr)
-      return;
-
-   new_mon->IncrementFullscreenCount();
-   if (new_mon->GetFullscreenCount() == 1 && (new_mon->GetBar() != nullptr))
-      new_mon->GetBar()->Hide();
 }
 
 inline void HandleMouseFollowsFocus(HWND hwnd, struct SharedState *shared) {

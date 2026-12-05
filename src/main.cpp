@@ -504,6 +504,11 @@ inline void MainLoop(SharedState *shared, WorkerContext *worker,
           * their overlays reconciled on the next tick. */
          HarvestMissedWindows(shared, main);
          overlay_reconcile_deadline = GetTickCount64() + RECONCILE_INTERVAL_MS;
+         /* Bar visibility sync: fullscreen flags may have changed during the
+          * re-derivation pass (F11 / Alt+Enter that fire no event). Run after
+          * the overlay reconcile has updated window state, so the bar follows
+          * the new flags on the same cadence. */
+         Bar::SyncAll(shared, main);
       }
       /* Mid-drag ring sync: the reconcile tick is skipped while
        * resize_hwnd is set, so no periodic path drives ring position.

@@ -237,13 +237,6 @@ inline void EnterFullscreenForHwnd(HWND hwnd, struct SharedState *shared,
    win->SetMaximized(FALSE);
    win->SetFloating(FALSE);
    win->SetUnmanagedFullscreen(FALSE);
-
-   // Hide bar
-   if (mon != nullptr) {
-      mon->IncrementFullscreenCount();
-      if (mon->GetFullscreenCount() == 1 && (mon->GetBar() != nullptr))
-         mon->GetBar()->Hide();
-   }
 }
 
 inline void ExitFullscreenForHwnd(HWND hwnd, SharedState *shared,
@@ -273,13 +266,6 @@ inline void ExitFullscreenForHwnd(HWND hwnd, SharedState *shared,
    workspace->ApplyLayout(shared, main);
 
    main->toggling_fullscreen_hwnd = nullptr;
-
-   // Update bar visibility
-   if ((mon != nullptr) && mon->GetFullscreenCount() > 0) {
-      mon->DecrementFullscreenCount();
-      if (mon->GetFullscreenCount() == 0 && (mon->GetBar() != nullptr))
-         mon->GetBar()->Show();
-   }
 }
 
 inline void GetPreferredFloatRect(HWND hwnd, Workspace *workspace,

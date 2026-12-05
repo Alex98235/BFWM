@@ -1927,6 +1927,51 @@ void Bar::Hide() {
       BFWMHideWindow(hwnd);
 }
 
+void Bar::SetVisible(BOOL show) {
+   if (show == visible_)
+      return;
+   if ((hwnd == nullptr) || (IsWindow(hwnd) == FALSE)) {
+      main->bar_update = BAR_UPDATE_RECREATE;
+      return;
+   }
+   if (show != FALSE) {
+      BFWMShowWindow(hwnd);
+      EnsureTopZ();
+   } else {
+      BFWMHideWindow(hwnd);
+   }
+   visible_ = show;
+}
+
+/// ShouldHideForMonitor — the bar hides iff the monitor's active workspace has
+/// an unmanaged-fullscreen window, or the focused window is fullscreen and
+/// lives on that monitor.
+static auto ShouldHideForMonitor(struct SharedState * /*shared*/,
+                                  struct MainContext *main, Monitor *mon)
+    -> BOOL {
+   Workspace *active = mon->GetActiveWorkspace();
+   if (active != nullptr) {
+      for (Window const *w : active->Windows()) {
+         if (w->IsUnmanagedFullscreen() != FALSE)
+            return TRUE;
+         if ((w->GetHwnd() == main->focused_hwnd) &&
+             (w->IsFullscreen() != FALSE))
+            return TRUE;
+      }
+   }
+   return FALSE;
+}
+
+void Bar::SyncAll(struct SharedState *shared, struct MainContext *main) {
+   for (size_t i = 0; i < main->monitors->Size(); i++) {
+      Monitor *mon = main->monitors->At(i);
+      Bar *bar = mon->GetBar();
+      if (bar == nullptr)
+         continue;
+      bar->SetVisible(!ShouldHideForMonitor(shared, main, mon));
+   }
+}
+
 void Bar::Update() {
    if ((hwnd != nullptr) && (IsWindow(hwnd) != 0))
       InvalidateRect(hwnd, nullptr, FALSE);

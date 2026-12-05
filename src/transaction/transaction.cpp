@@ -46,30 +46,6 @@ namespace {
  * This is called from the commit loop in priority order.
  */
 /**
- * @brief Apply a single OP_BAR_VISIBILITY operation.
- *
- * Shows or hides the workspace bar on the monitor containing the window.
- */
-inline void ApplyBarVisibility(struct SharedState *shared,
-                               struct MainContext *main,
-                               PendingOperation *operation) {
-   if (shared == nullptr)
-      return;
-   Workspace *visibility_ws =
-       FindWorkspaceByHwnd(shared, main, operation->hwnd);
-   if (visibility_ws == nullptr)
-      return;
-   Monitor *mon = FindMonitorByWorkspace(shared, main, visibility_ws);
-   if ((mon != nullptr) && (mon->GetBar() != nullptr)) {
-      if (operation->op_types.bar_visibility.enabled != 0) {
-         mon->GetBar()->Show();
-      } else {
-         mon->GetBar()->Hide();
-      }
-   }
-}
-
-/**
  * @brief Mark a window's border overlay ring dirty.
  *
  * The ring is converged once per commit by FlushOverlayRings: one reconcile
@@ -239,10 +215,6 @@ inline void ApplyOperation(struct SharedState *shared, struct MainContext *main,
       // This op type exists so the commit pass ordering can sequence
       // focus-tracking state relative to other operations.
       break;
-
-   case OP_BAR_VISIBILITY:
-      ApplyBarVisibility(shared, main, operation);
-      break;
    }
 }
 
@@ -337,14 +309,6 @@ auto MakeMinimizeWindowOperation(HWND hwnd) -> PendingOperation {
    return operation;
 }
 
-auto MakeBarVisibilityOperation(HWND hwnd, BOOL enabled) -> PendingOperation {
-   PendingOperation operation = {};
-   operation.type = OP_BAR_VISIBILITY;
-   operation.hwnd = hwnd;
-   operation.op_types.bar_visibility = {enabled};
-   return operation;
-}
-
 } // namespace
 
 /* ------------------------------------------------------------------ */
@@ -431,12 +395,6 @@ void TransactionState::QueueMinimizeWindow(HWND hwnd) {
    ops_.push_back(MakeMinimizeWindowOperation(hwnd));
 }
 
-void TransactionState::QueueBarVisibility(HWND hwnd, BOOL enabled) {
-   if (in_transaction_ == FALSE)
-      return;
-   ops_.push_back(MakeBarVisibilityOperation(hwnd, enabled));
-}
-
 void TransactionState::Abort() {
    Debug("Transaction: ABORT (%zu ops discarded)", ops_.size());
    ops_.clear();
@@ -467,7 +425,7 @@ void BFWMTransactionCommit(struct SharedState *shared,
    //   Pass  5: OP_MOVE_WINDOW            — all SetWindowPos calls
    //   Pass  6: OP_BORDER_COLOR, OP_CLOSE_WINDOW
    //   Pass  7: OP_REDRAW_BORDER, OP_REDRAW_CONTENT
-   //   Pass  8: OP_SHOW_WINDOW, OP_HIDE_WINDOW, OP_BAR_VISIBILITY
+   //   Pass  8: OP_SHOW_WINDOW, OP_HIDE_WINDOW
    //   Pass  9: OP_FOCUS_WINDOW           — queues border/redraw ops for
    //                                        Pass 10
    //   Pass 10: OP_BORDER_COLOR, OP_REDRAW_BORDER, OP_UPDATE_FOCUS_TRACKING,
@@ -549,8 +507,7 @@ void BFWMTransactionCommit(struct SharedState *shared,
    // window becomes visible in its final position.
    for (size_t index = 0; index < main->transaction.OpCount(); index++) {
       OperationType const t = main->transaction.OpAt(index).type;
-      if (t == OP_SHOW_WINDOW || t == OP_HIDE_WINDOW ||
-          t == OP_BAR_VISIBILITY) {
+      if (t == OP_SHOW_WINDOW || t == OP_HIDE_WINDOW) {
          ApplyOperation(shared, main, &main->transaction.OpAt(index));
       }
    }
@@ -590,6 +547,11 @@ void BFWMTransactionCommit(struct SharedState *shared,
    // the commit wins (focus marks at Pass 9/10 override the relayout
    // inactives of Pass 4/6).
    FlushOverlayRings(main);
+
+   // Commit-end bar visibility sync: re-evaluates the should-hide predicate
+   // for every monitor and converges bar show/hide. Runs unconditionally so
+   // no fullscreen path can leave the bar stuck hidden.
+   Bar::SyncAll(shared, main);
 
    // Clear the queue
    main->transaction.ClearOps();

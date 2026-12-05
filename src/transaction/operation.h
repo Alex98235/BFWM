@@ -51,8 +51,6 @@ using OperationType = enum {
    OP_MINIMIZE_WINDOW,
    /// Update ctx->focus_tracking state (no Win32 call, internal state only)
    OP_UPDATE_FOCUS_TRACKING,
-   /// Show/hide the workspace bar based on context (fullscreen state, etc.)
-   OP_BAR_VISIBILITY,
 };
 
 /**
@@ -101,11 +99,6 @@ using PendingOperation = struct PendingOperation {
          DWORD style;   // new GWL_STYLE value
          DWORD exstyle; // new GWL_EXSTYLE value
       } window_style;
-
-      /** Data for OP_BAR_VISIBILITY */
-      struct {
-         BOOL enabled; // TRUE to show bar, FALSE to hide bar
-      } bar_visibility;
 
       // OP_REDRAW_BORDER, OP_REDRAW_CONTENT, OP_MINIMIZE_WINDOW,
       // OP_UPDATE_FOCUS_TRACKING use only hwnd (no extra data)
