@@ -496,19 +496,6 @@ inline void MainLoop(SharedState *shared, WorkerContext *worker,
           * the new flags on the same cadence. */
          Bar::SyncAll(shared, main);
       }
-      /* Mid-drag ring sync: the reconcile tick is skipped while
-       * resize_hwnd is set, so no periodic path drives ring position.
-       * Sync the dragged window's ring directly — overlay_sync_position
-       * reads DWMWA_EXTENDED_FRAME_BOUNDS and early-exits (one DWM call)
-       * when the rect is unchanged. */
-      if (main->resize_hwnd != nullptr) {
-         Window *const drag_win = main->windows->FindByHwnd(main->resize_hwnd);
-         if (drag_win != nullptr) {
-            drag_win->SyncOverlay(
-                static_cast<BOOL>((drag_win->IsFullscreen() == TRUE) ||
-                                  (drag_win->IsUnmanagedFullscreen() == TRUE)));
-         }
-      }
 
       ProcessKeystrokes(shared, worker, main);
 

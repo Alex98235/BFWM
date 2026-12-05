@@ -1,8 +1,10 @@
 #include "window_manager.h"
+#include "../bar/bar.h"
 #include "../core/main_context.h"
 #include "../core/shared_state.h"
 #include "../logging/logger.h"
 #include "../win/win_utils.h"
+#include "../window/border/overlay.h"
 #include "../window/window.h"
 #include "../workspace/placement.h"
 #include <algorithm>
@@ -99,13 +101,24 @@ auto WindowManager::Tick(struct SharedState *shared,
    }
 
    /* Re-run focused workspace layout while busy — ensures the next desired
-    * rect is computed and fed to MoveWindow as soon as a move lands
-    * (replaces old ConvergeAsyncMoves throttled cadence). */
+    * rect is computed and fed to MoveWindow as soon as a move lands. */
    if ((busy != FALSE) && (main->focused_workspace != nullptr)) {
       ULONGLONG now = GetTickCount64();
       if (now >= move_check_deadline_) {
          move_check_deadline_ = now + MOVE_CHECK_INTERVAL_MS;
          main->focused_workspace->ApplyLayout(shared, main);
+      }
+   }
+
+   /* Mid-drag ring sync: while a window is being mouse-resized, the periodic
+    * OverlayReconcileAll is skipped. Sync the dragged window's ring directly
+    * so the border follows the mouse instead of freezing. */
+   if (main->resize_hwnd != nullptr) {
+      Window *const drag_win = main->windows->FindByHwnd(main->resize_hwnd);
+      if (drag_win != nullptr) {
+         drag_win->SyncOverlay(
+             static_cast<BOOL>((drag_win->IsFullscreen() == TRUE) ||
+                               (drag_win->IsUnmanagedFullscreen() == TRUE)));
       }
    }
 
