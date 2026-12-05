@@ -458,7 +458,13 @@ inline void ProcessKeystrokes(SharedState *shared, WorkerContext *worker,
    if (processed == TRUE) {
       BFWMTransactionCommit(shared, main);
    } else {
-      Sleep(1);
+      /* Rate-limited idling: wait briefly on the event-queue wake handle.
+       * If a window event arrives (worker pushed to SPSC queue), we wake
+       * immediately instead of sleeping for the full 1 ms.  The 1 ms
+       * timeout preserves the existing cadence for periodic deadlines.
+       * The wake event is auto-reset, so no explicit reset is needed. */
+      HANDLE const wake = worker->event_queue.ReadWakeEvent();
+      WaitForSingleObject(wake, 1);
    }
 }
 
