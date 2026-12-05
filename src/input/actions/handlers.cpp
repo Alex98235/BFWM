@@ -224,15 +224,6 @@ inline void EnterFullscreenForHwnd(HWND hwnd, struct SharedState *shared,
    IssueRectWithDpiConversion(shared, main, hwnd, mon->GetHandle(), fs_rect,
                               BFWMSetFullscreenPosition);
 
-   /* Fullscreen rects bypass the placement state machine (IssueMove), so arm
-    * the landing-gate state here: on exit the gate must not mistake the
-    * fullscreen rect for a stalled move. Drop any stale cross-monitor trust
-    * from a previous move as well. */
-   win->SetLastIssued(fs_rect);
-   win->SetLastIssueTime(GetTickCount64());
-   win->SetMoveInFlight(FALSE);
-   win->SetCrossMonitorTrusted(FALSE);
-
    win->SetFullscreen(TRUE);
    win->SetMaximized(FALSE);
    win->SetFloating(FALSE);

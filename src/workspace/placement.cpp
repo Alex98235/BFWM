@@ -158,10 +158,8 @@ namespace {
 /**
  * @brief Issue a layout move for a window and record it as in-flight.
  *
- * The single place that issues a layout move. Does NOT touch moves_in_flight —
- * single-shot callers (PlacementIssueMove) must not trigger the convergence
- * pass while a window is mid-move; the gated path (MaybeIssueMove) sets the
- * flag explicitly after issuing. The border ring is marked dirty, not aimed:
+ * The single place that issues a layout move. Does not interact with the
+ * WindowManager convergence pass — that's handled internally by WM::Tick(). The border ring is marked dirty, not aimed:
  * the commit-end flush syncs it only once the move has landed, so the ring is
  * snapped to the landed rect when the placement pass observes the landing.
  *
@@ -177,50 +175,17 @@ namespace {
  */
 inline void IssueMove(Window *win, const RECT *rect, struct SharedState *shared,
                       struct MainContext *main) {
-   /* Cross-monitor moves arm the landing-gate trust (see MaybeIssueMove):
-    * once the window demonstrably reaches the destination monitor, the app
-    * owns its post-DPI size (aware terminals re-lay-out in WM_DPICHANGED),
-    * so the gate accepts the app's landed rect instead of fighting it. The
-    * destination is the monitor the PHYSICAL rect targets (layout engines
-    * compute from the destination work area), resolved before any unaware
-    * unscaling. */
-   HMONITOR src_hmon =
-       MonitorFromWindow(win->GetHwnd(), MONITOR_DEFAULTTONEAREST);
-   HMONITOR dst_hmon = MonitorFromRect(rect, MONITOR_DEFAULTTONEAREST);
-   BOOL const cross_monitor = static_cast<BOOL>(src_hmon != dst_hmon);
-
-   /* Issue the destination-physical rect in the target's own coordinate space
-    * when it is DPI-unaware on a scaled monitor — shared with every other
-    * rect-issue path (see IssueRectWithDpiConversion). Aware targets and
-    * 100%-scale destinations are issued unchanged with no context switch. */
-   IssueRectWithDpiConversion(shared, main, win->GetHwnd(), dst_hmon, *rect,
-                              BFWMApplyLayoutPosition);
-
-   if (cross_monitor == TRUE) {
-      /* Arm the landing-gate trust (see MaybeIssueMove). Do NOT reset
-       * failed_landings here: a hung never-crossing window is re-issued on
-       * every settle-expiry, and each re-issue would re-zero the counter and
-       * never reach FLOAT. */
-      win->SetCrossMonitorTrusted(TRUE);
-   }
-
-   /* Record the ORIGINAL physical rect: the landing gate reads the window's
-    * rect in physical px from our PMv2-aware thread, so the issued reference
-    * must stay in the same space as the tolerance check in MaybeIssueMove. */
-   win->SetLastIssued(*rect);
-   win->SetLastIssueTime(GetTickCount64());
-   win->SetMoveInFlight(TRUE);
+   main->wm.MoveWindow(win->GetHwnd(), *rect, shared, main);
    win->MarkOverlayDirty();
 }
 
 /**
  * @brief Backpressure-gated move issue for one window (layout pass).
  *
- * Skips when the window is already at the desired rect. Otherwise only issues
- * when the previous move has landed (current rect == last issued rect) or the
- * stall timeout elapsed; while a move is in flight the window is skipped (no
- * re-send, no ring re-aim) and moves_in_flight stays TRUE so the convergence
- * pass keeps checking until the move lands.
+ * Skips when the window is already at the desired rect. Otherwise delegates
+ * to WindowManager::MoveWindow which owns the backpressure gate. The
+ * WindowManager's Tick() keeps re-running the workspace layout while any move
+ * is in flight, guaranteeing the latest rect is issued as soon as it lands.
  *
  * Self-healing float: a window that repeatedly stalls without ever landing
  * (it refuses every issued rect) is converted to floating at its actual
@@ -238,125 +203,8 @@ inline void MaybeIssueMove(Window *win, const RECT *desired,
                            Workspace * /*workspace*/,
                            struct SharedState *shared,
                            struct MainContext *main) {
-   RECT current_rect;
-   BOOL const got_current = GetWindowRect(win->GetHwnd(), &current_rect);
-   /* Cross-monitor trust: a cross-monitor issue arms this flag. Once the
-    * window demonstrably reaches the destination monitor, the app's
-    * WM_DPICHANGED handler has already run (delivered synchronously with the
-    * move that landed it), so the app owns its post-DPI size — a window that
-    * landed at the issued rect converges immediately, otherwise the size is
-    * re-asserted this pass (a plain same-monitor WM_SIZE) instead of being
-    * held for a settle window. Same-monitor moves never set the flag, so this
-    * block is inert for them. */
-   if ((got_current == TRUE) && win->HasLastIssued() &&
-       (win->IsCrossMonitorTrusted() != 0)) {
-      BOOL const desired_changed =
-          static_cast<BOOL>((desired->left != win->LastIssued().left) ||
-                            (desired->top != win->LastIssued().top) ||
-                            (desired->right != win->LastIssued().right) ||
-                            (desired->bottom != win->LastIssued().bottom));
-      if (desired_changed != FALSE) {
-         /* (a) New user intent / back-and-forth direction change: drop the
-          * trust and fall through to the normal gate, clear the stall
-          * precondition so the fresh move is issued immediately. */
-         win->SetCrossMonitorTrusted(FALSE);
-         win->SetLastIssueTime(0);
-      } else {
-         HMONITOR cur_hmon =
-             MonitorFromWindow(win->GetHwnd(), MONITOR_DEFAULTTONEAREST);
-         HMONITOR dst_hmon = MonitorFromRect(desired, MONITOR_DEFAULTTONEAREST);
-         if (cur_hmon == dst_hmon) {
-            int const tol = DpiRoundingTolerance(shared, main, win->GetHwnd());
-            if (RectEqualsWithinTolerance(current_rect, *desired, tol) != 0) {
-               /* (b) Reached the destination and landed at the issued rect:
-                * converged. Adopt the landed rect, clear in-flight state, and
-                * stop — the commit-end flush syncs the ring to the app's
-                * rect. */
-               win->SetLastLanded(current_rect);
-               win->SetStuckFailures(0);
-               win->SetLastIssued(current_rect);
-               win->SetMoveInFlight(FALSE);
-               win->SetCrossMonitorTrusted(FALSE);
-               win->MarkOverlayDirty();
-               return;
-            }
-            /* (b') Reached the destination but the size mismatches: the app
-             * settled at its own grid-derived post-DPI size and its
-             * WM_DPICHANGED handler already ran (synchronous with the move
-             * that landed it). Re-assert = plain same-monitor WM_SIZE that
-             * terminals accept instantly. Bypass the stall precondition so
-             * the normal gate issues THIS pass — no settle wait. */
-            win->SetCrossMonitorTrusted(FALSE);
-            win->SetLastIssueTime(0);
-         } else if ((GetTickCount64() - win->LastIssueTime()) <
-                    MOVE_STALL_TIMEOUT_MS) {
-            /* (c) In transit: the window has not processed the posted move
-             * yet. Hold briefly (no re-issue; avoids queued churn). Capped at
-             * MOVE_STALL_TIMEOUT_MS so a hung window escalates fast. */
-            main->moves_in_flight = TRUE;
-            return;
-         } else {
-            /* (c') Never reached the destination within the stall window:
-             * genuinely stuck. Drop the trust and fall through — the normal
-             * gate's stall re-issues accumulate failed_landings (IssueMove does
-             * not reset it on re-issue) and FLOAT fires at 3. */
-            win->SetCrossMonitorTrusted(FALSE);
-         }
-      }
-   }
-
-   /* A DPI-unaware target on a scaled monitor lands at a rect that differs
-    * from the issued physical rect by the logical rounding round-trip, so
-    * exact-equality landing checks would never match and the window would be
-    * floated. Tolerance is 0 for aware targets and at 100% scale, preserving
-    * exact behaviour there. */
-   int const tolerance = DpiRoundingTolerance(shared, main, win->GetHwnd());
-   if ((got_current == TRUE) &&
-       (RectEqualsWithinTolerance(current_rect, *desired, tolerance) != 0)) {
-      BOOL const was_in_flight = win->MoveInFlight();
-      win->SetLastLanded(current_rect);
-      /* A layout move has now landed: clear the in-flight flag and re-sync the
-       * border ring. The commit-end flush does not wait for the async move,
-       * so it may have synced the ring to the stale pre-move EFB. Re-mark dirty
-       * unconditionally — the landed rect can equal LastLanded (a float
-       * round-trip returns the window to the slot it left, and LastLanded was
-       * never advanced while floating was out of the layout), so a
-       * position_changed test would suppress the re-sync and leave the ring
-       * stuck until the next unrelated event. */
-      if (was_in_flight != FALSE) {
-         win->SetMoveInFlight(FALSE);
-         win->MarkOverlayDirty();
-      }
-      return;
-   }
-
-   /* Backpressure gate: only issue when the previous move landed
-    * (current rect ~= last issued rect) or the stall timeout elapsed.
-    * Otherwise the move is still in flight — do NOT re-send (that was
-    * the flood that built the catch-up backlog). The border ring stays
-    * dirty and the commit-end flush defers until the move lands. */
-   BOOL const landed = static_cast<BOOL>(
-       (got_current == TRUE) &&
-       ((!win->HasLastIssued()) ||
-        (RectEqualsWithinTolerance(current_rect, win->LastIssued(),
-                                   tolerance) != 0)));
-   BOOL const stalled = static_cast<BOOL>(
-       (GetTickCount64() - win->LastIssueTime()) > MOVE_STALL_TIMEOUT_MS);
-
-   switch (ClassifyPlacementMove(landed, stalled)) {
-   case PLACEMENT_MOVE_ISSUE:
-      /* A re-issue while the window is still not at its last issued rect is a
-       * failed landing; a fresh issue from the landed reconcile (landed ==
-       * TRUE) is a normal layout step and clears the count. */
-      win->SetStuckFailures((landed != FALSE) ? 0 : win->StuckFailures() + 1);
-      IssueMove(win, desired, shared, main);
-      main->moves_in_flight = TRUE;
-      break;
-
-   case PLACEMENT_MOVE_DEFER:
-      main->moves_in_flight = TRUE;
-      break;
-   }
+   main->wm.MoveWindow(win->GetHwnd(), *desired, shared, main);
+   win->MarkOverlayDirty();
 }
 
 } // namespace
@@ -401,10 +249,6 @@ void PlacementApply(Workspace *workspace, struct SharedState *shared,
       return;
    workspace->GetEngine()->apply();
 
-   /* Recomputed each pass: TRUE if any window below still needs a move
-    * (issued or waiting for an in-flight move to land). Drives the
-    * main-loop convergence pass. */
-   main->moves_in_flight = FALSE;
 
    for (size_t i = 0; i < workspace->Windows().size(); i++) {
       HWND hwnd = workspace->Windows()[i]->GetHwnd();
@@ -459,7 +303,7 @@ void AdoptStuckLayouts(struct SharedState *shared, struct MainContext *main) {
       /* Only a window that has repeatedly failed to land is a candidate. The
        * count is incremented by MaybeIssueMove on every stalled re-issue and is
        * immune to the loop resetting LastIssueTime. */
-      if (win->StuckFailures() < ADOPT_AFTER_FAILURES)
+      if (main->wm.StuckFailuresOf(win->GetHwnd()) < ADOPT_AFTER_FAILURES)
          continue;
 
       RECT current_rect;
@@ -473,8 +317,7 @@ void AdoptStuckLayouts(struct SharedState *shared, struct MainContext *main) {
       int const tol = DpiRoundingTolerance(shared, main, win->GetHwnd());
       if (RectEqualsWithinTolerance(current_rect, desired, tol) != 0) {
          /* Window is at its desired rect after all — clear the count. */
-         win->SetLastLanded(current_rect);
-         win->SetStuckFailures(0);
+         main->wm.ClearStuck(win->GetHwnd());
          continue;
       }
 
@@ -497,7 +340,7 @@ void AdoptStuckLayouts(struct SharedState *shared, struct MainContext *main) {
 
       /* Re-arm first so a window that cannot be adopted is retried only after
        * another ADOPT_AFTER_FAILURES failed landings, not every loop pass. */
-      win->SetStuckFailures(0);
+      main->wm.ClearStuck(win->GetHwnd());
 
       /* Adopt: write the (bounded) window rect into the layout tree — the same
        * adjustment a manual resize performs via CheckResizeSettle. The
@@ -511,7 +354,7 @@ void AdoptStuckLayouts(struct SharedState *shared, struct MainContext *main) {
       if (static_cast<int>(engine->resize_window_to_rect(
               win->GetHwnd(), adopt_rect)) != FALSE) {
          adopted = TRUE;
-         win->SetMoveInFlight(FALSE);
+         main->wm.ClearStuck(win->GetHwnd());
          /* The window already sits at its adopted rect, so no move is issued
           * and MaybeIssueMove's landed path won't re-mark the ring (it only
           * does so when the in-flight flag was set). Mark it dirty here so the
@@ -526,7 +369,7 @@ void AdoptStuckLayouts(struct SharedState *shared, struct MainContext *main) {
    if (adopted != FALSE) {
       /* The tree changed, so relayout: this issues the moves that pull every
        * window (the adopted one and its resized siblings) onto their new slots
-       * and refreshes their borders. Do NOT clear moves_in_flight afterwards —
+       * and refreshes their borders. Do NOT clear moves_in_flight afterwards -
        * PlacementApply has already recomputed it, and when the stall timer has
        * not elapsed the adopted move is DEFERred and needs the convergence
        * pass to land. Forcing the flag off would strand the new layout

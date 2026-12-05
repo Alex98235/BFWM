@@ -114,33 +114,13 @@ enum {
    RECONCILE_MAX_WAIT_MS = 5000,
 };
 
-/// Throttled cadence of the async-move convergence pass (see
-/// ConvergeAsyncMoves).
-#define MOVE_CHECK_INTERVAL_MS 33U
-
 /**
- * @brief Converge async moves at a throttled cadence while any layout move is
- *        in flight or pending.
- *
- * When a layout move was issued but has not yet landed (app slower than the
- * keystroke cadence), re-runs the layout for the focused workspace so the gate
- * in PlacementApply issues the latest desired rect as soon as the in-flight
- * move lands, guaranteeing the window ends exactly where the layout says even
- * after the last keystroke. Stops automatically: moves_in_flight is cleared
- * once every window has settled. ApplyLayout self-wraps a transaction
- * when not already in one, so no explicit transaction calls are needed here.
- *
- * @param shared The shared state
- * @param main   The main-thread context
+ * @brief Main-loop convergence pass: delegates to WindowManager::Tick()
+ *        which issues pending moves, checks landings, and re-runs the
+ *        focused workspace layout while any window is still busy.
  */
 inline void ConvergeAsyncMoves(SharedState *shared, MainContext *main) {
-   if ((main->moves_in_flight != 0) &&
-       GetTickCount64() >= main->move_check_deadline) {
-      main->move_check_deadline = GetTickCount64() + MOVE_CHECK_INTERVAL_MS;
-      if (main->focused_workspace != nullptr) {
-         main->focused_workspace->ApplyLayout(shared, main);
-      }
-   }
+   main->wm.Tick(shared, main);
 }
 
 /**
@@ -478,7 +458,13 @@ inline void ProcessKeystrokes(SharedState *shared, WorkerContext *worker,
    if (processed == TRUE) {
       BFWMTransactionCommit(shared, main);
    } else {
-      Sleep(1);
+      /* Rate-limited idling: wait briefly on the event-queue wake handle.
+       * If a window event arrives (worker pushed to SPSC queue), we wake
+       * immediately instead of sleeping for the full 1 ms.  The 1 ms
+       * timeout preserves the existing cadence for periodic deadlines.
+       * The wake event is auto-reset, so no explicit reset is needed. */
+      HANDLE const wake = worker->event_queue.ReadWakeEvent();
+      WaitForSingleObject(wake, 1);
    }
 }
 
@@ -510,25 +496,11 @@ inline void MainLoop(SharedState *shared, WorkerContext *worker,
           * the new flags on the same cadence. */
          Bar::SyncAll(shared, main);
       }
-      /* Mid-drag ring sync: the reconcile tick is skipped while
-       * resize_hwnd is set, so no periodic path drives ring position.
-       * Sync the dragged window's ring directly — overlay_sync_position
-       * reads DWMWA_EXTENDED_FRAME_BOUNDS and early-exits (one DWM call)
-       * when the rect is unchanged. */
-      if (main->resize_hwnd != nullptr) {
-         Window *const drag_win = main->windows->FindByHwnd(main->resize_hwnd);
-         if (drag_win != nullptr) {
-            drag_win->SyncOverlay(
-                static_cast<BOOL>((drag_win->IsFullscreen() == TRUE) ||
-                                  (drag_win->IsUnmanagedFullscreen() == TRUE)));
-         }
-      }
 
       ProcessKeystrokes(shared, worker, main);
 
-      /* Converge async moves at a throttled cadence while any layout move is
-       * in flight or pending. Stops automatically: moves_in_flight is cleared
-       * once every window has settled. */
+      // Converge async moves: delegates to WindowManager which issues pending
+      // rects, checks landings, and re-runs layout while any window is busy.
       ConvergeAsyncMoves(shared, main);
 
       /* Deadline backstop for the focus intent: retires an armed intent whose
