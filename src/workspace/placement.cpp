@@ -177,39 +177,7 @@ namespace {
  */
 inline void IssueMove(Window *win, const RECT *rect, struct SharedState *shared,
                       struct MainContext *main) {
-   /* Cross-monitor moves arm the landing-gate trust (see MaybeIssueMove):
-    * once the window demonstrably reaches the destination monitor, the app
-    * owns its post-DPI size (aware terminals re-lay-out in WM_DPICHANGED),
-    * so the gate accepts the app's landed rect instead of fighting it. The
-    * destination is the monitor the PHYSICAL rect targets (layout engines
-    * compute from the destination work area), resolved before any unaware
-    * unscaling. */
-   HMONITOR src_hmon =
-       MonitorFromWindow(win->GetHwnd(), MONITOR_DEFAULTTONEAREST);
-   HMONITOR dst_hmon = MonitorFromRect(rect, MONITOR_DEFAULTTONEAREST);
-   BOOL const cross_monitor = static_cast<BOOL>(src_hmon != dst_hmon);
-
-   /* Issue the destination-physical rect in the target's own coordinate space
-    * when it is DPI-unaware on a scaled monitor — shared with every other
-    * rect-issue path (see IssueRectWithDpiConversion). Aware targets and
-    * 100%-scale destinations are issued unchanged with no context switch. */
-   IssueRectWithDpiConversion(shared, main, win->GetHwnd(), dst_hmon, *rect,
-                              BFWMApplyLayoutPosition);
-
-   if (cross_monitor == TRUE) {
-      /* Arm the landing-gate trust (see MaybeIssueMove). Do NOT reset
-       * failed_landings here: a hung never-crossing window is re-issued on
-       * every settle-expiry, and each re-issue would re-zero the counter and
-       * never reach FLOAT. */
-      win->SetCrossMonitorTrusted(TRUE);
-   }
-
-   /* Record the ORIGINAL physical rect: the landing gate reads the window's
-    * rect in physical px from our PMv2-aware thread, so the issued reference
-    * must stay in the same space as the tolerance check in MaybeIssueMove. */
-   win->SetLastIssued(*rect);
-   win->SetLastIssueTime(GetTickCount64());
-   win->SetMoveInFlight(TRUE);
+   main->wm.MoveWindow(win->GetHwnd(), *rect, shared, main);
    win->MarkOverlayDirty();
 }
 
