@@ -24,6 +24,7 @@
 #include "../window/rules/rules.h"
 #include "../window/window.h"
 #include "../workspace/workspace.h"
+#include "../wm/window_manager.h"
 
 #include "focus_intent.h"
 
@@ -133,6 +134,8 @@ struct MainContext {
    /** @{ */
    /// Pending operation batching state
    TransactionState transaction;
+   /// Window move / z-order / visibility state machine
+   WindowManager wm;
    /** @} */
 
    /** @name Notification snackbar */

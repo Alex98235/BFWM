@@ -139,6 +139,7 @@ set(BORDER_SOURCES
 # WM
 set(WM_SOURCES
     src/wm/wm_worker.cpp
+    src/wm/window_manager.cpp
 )
 
 # Debug / crash dump
