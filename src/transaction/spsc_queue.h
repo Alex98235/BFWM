@@ -49,6 +49,12 @@ class SpscQueue {
  public:
    static constexpr size_t kCapacity = 2048;
 
+   SpscQueue();
+   ~SpscQueue();
+
+   /** @brief Access the wake-event handle for MsgWaitForMultipleObjects. */
+   [[nodiscard]] auto ReadWakeEvent() const -> HANDLE { return wake_event_; }
+
    /**
     * @brief Push an event record to the queue (producer side).
     *
@@ -85,6 +91,9 @@ class SpscQueue {
    std::atomic<LONG> head_{0};
    std::atomic<LONG> tail_{0};
    std::atomic<LONG> dropped_{0};
+   /// Auto-reset event: set by Push (queue became non-empty), reset by Pop
+   /// after draining.  Main loop waits on this handle instead of Sleep(1).
+   HANDLE wake_event_ = nullptr;
 };
 
 #endif /* BFWM_SPSC_QUEUE_H */

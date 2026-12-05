@@ -1,6 +1,22 @@
 #include "spsc_queue.h"
 
 /* ------------------------------------------------------------------ */
+/*  Ctor / Dtor                                                         */
+/* ------------------------------------------------------------------ */
+
+SpscQueue::SpscQueue() {
+   wake_event_ = CreateEventW(nullptr,   // security attributes
+                              FALSE,     // auto-reset (FALSE: auto, TRUE: manual)
+                              FALSE,     // initial state: non-signalled
+                              nullptr);  // unnamed
+}
+
+SpscQueue::~SpscQueue() {
+   if (wake_event_ != nullptr)
+      CloseHandle(wake_event_);
+}
+
+/* ------------------------------------------------------------------ */
 /*  Producer — Push                                                    */
 /* ------------------------------------------------------------------ */
 
@@ -35,6 +51,14 @@ auto SpscQueue::Push(const EventRecord &record) -> bool {
 
    /* Publish: make the slot visible to the consumer. */
    head_.store(current_head + 1, std::memory_order_release);
+
+   /* Wake the consumer.  Auto-reset event: the consumer's Pop drain loop
+    * will reset it.  Only signal when transitioning empty→non-empty
+    * (current_head == current_tail before storing) to avoid a meaningless
+    * extra syscall on every push during a burst; the consumer is already
+    * awake once it started draining. */
+   if (current_head == current_tail)
+      SetEvent(wake_event_);
 
    return true;
 }
