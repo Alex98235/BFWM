@@ -294,14 +294,6 @@ inline void CheckWindowTransitions(SharedState *shared, MainContext *main,
       if (IsWindowManagedByLayout(win) == TRUE)
          workspace->GetEngine()->insert(hwnd, main->focused_hwnd);
       main->transaction.QueueRelayout(workspace);
-
-      Monitor *mon = FindMonitorByWorkspace(shared, main, workspace);
-      if (mon != nullptr) {
-         if (mon->GetFullscreenCount() > 0)
-            mon->DecrementFullscreenCount();
-         if (mon->GetFullscreenCount() == 0)
-            main->transaction.QueueBarVisibility(hwnd, TRUE);
-      }
       return;
    }
 
@@ -335,7 +327,6 @@ inline void CheckWindowTransitions(SharedState *shared, MainContext *main,
       workspace->GetEngine()->remove(hwnd);
       win->SetUnmanagedFullscreen(TRUE);
       SyncWindowOverlayAuto(main, hwnd);
-      main->transaction.QueueBarVisibility(hwnd, FALSE);
       main->transaction.QueueRelayout(workspace);
       return;
    }
@@ -919,17 +910,6 @@ void ProcessObjectDestroy(SharedState *shared, MainContext *main, HWND hwnd) {
 
    if (target_ws != nullptr)
       target_ws->RemoveWindow(win);
-
-   // Decrement fullscreen_count if the destroyed window was fullscreen
-   if ((win->IsFullscreen() == TRUE) && (target_ws != nullptr)) {
-      Monitor *mon = FindMonitorByWorkspace(shared, main, target_ws);
-      if (mon != nullptr) {
-         if (mon->GetFullscreenCount() > 0)
-            mon->DecrementFullscreenCount();
-         if (mon->GetFullscreenCount() == 0)
-            main->transaction.QueueBarVisibility(win->GetHwnd(), TRUE);
-      }
-   }
 
    main->windows->Remove(win);
 

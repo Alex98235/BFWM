@@ -731,7 +731,6 @@ void Monitor::Init(SharedState *shared, MainContext *main) {
        (main->dpi != nullptr)
            ? main->dpi->ScaleForMonitor(handle_, shared->config.bar_height)
            : shared->config.bar_height;
-   fullscreen_count_ = 0;
    bar_.reset();
 }
 

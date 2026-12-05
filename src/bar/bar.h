@@ -241,6 +241,19 @@ class Bar {
    /// Hide the bar window.
    void Hide();
 
+   /// Idempotent show/hide: sets state via a visible_ flag, guards against dead
+   /// handles, and requests BAR_UPDATE_RECREATE on handle loss.
+   void SetVisible(BOOL show);
+
+   /**
+    * @brief Re-evaluate bar visibility for every monitor and converge.
+    *
+    * Scans all monitors and calls SetVisible with the answer to
+    * ShouldHideForMonitor. Safe to call unconditionally at commit-end and
+    * reconcile ticks — no dirty flag, no missed-raise-site bug class.
+    */
+   static void SyncAll(struct SharedState *shared, struct MainContext *main);
+
    /**
     * @brief Ensure this bar stays at the top of the normal z-order tier.
     */
@@ -392,6 +405,8 @@ class Bar {
    BOOL in_layout = FALSE;
    /// Whether we are dispatching an indicator callback (re-entrancy guard)
    bool in_callback = false;
+   /// Whether the bar is currently shown (idempotent SetVisible gate)
+   BOOL visible_ = TRUE;
 };
 
 #endif

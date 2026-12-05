@@ -65,10 +65,6 @@ class Monitor {
    [[nodiscard]] auto GetBar() const -> Bar * { return bar_.get(); }
    /// Reserved bar height in pixels
    [[nodiscard]] auto GetBarHeight() const -> int { return bar_height_; }
-   /// Number of fullscreen windows on this monitor (bar hidden when >0)
-   [[nodiscard]] auto GetFullscreenCount() const -> int {
-      return fullscreen_count_;
-   }
    /** @} */
 
    /// Linear index of a workspace in this monitor's array, or -1
@@ -112,9 +108,6 @@ class Monitor {
    void SetBar(std::unique_ptr<Bar> b); // bar_ = std::move(b)
    void ResetBar();                     // bar_.reset()
    void SetBarHeight(int v) { bar_height_ = v; }
-   void SetFullscreenCount(int v) { fullscreen_count_ = v; }
-   void IncrementFullscreenCount() { ++fullscreen_count_; }
-   void DecrementFullscreenCount() { --fullscreen_count_; }
 
    // Per-monitor operations
    void Init(struct SharedState *shared, struct MainContext *main);
@@ -143,7 +136,6 @@ class Monitor {
    Workspace *active_workspace_ = nullptr;
    std::unique_ptr<Bar> bar_;
    int bar_height_ = 0;
-   int fullscreen_count_ = 0;
 };
 
 /**

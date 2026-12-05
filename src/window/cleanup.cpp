@@ -40,7 +40,6 @@ void CleanupTerminatedWindow(struct SharedState *shared,
       workspace = FindWorkspaceByHwnd(shared, main, hWnd);
 
       need_focus = static_cast<BOOL>(main->focused_hwnd == hWnd);
-      BOOL const was_fullscreen = win->IsFullscreen();
 
       // Compute fallback BEFORE removal — the reference window must still
       // be in the layout tree for get_closest_window to find it.
@@ -52,16 +51,6 @@ void CleanupTerminatedWindow(struct SharedState *shared,
 
       if (workspace != nullptr)
          workspace->RemoveWindow(win);
-
-      if ((was_fullscreen == TRUE) && (workspace != nullptr)) {
-         Monitor *mon = FindMonitorByWorkspace(shared, main, workspace);
-         if (mon != nullptr) {
-            if (mon->GetFullscreenCount() > 0)
-               mon->DecrementFullscreenCount();
-            if (mon->GetFullscreenCount() == 0 && (mon->GetBar() != nullptr))
-               mon->GetBar()->Show();
-         }
-      }
 
       if (need_focus == TRUE)
          main->focused_hwnd = nullptr;
