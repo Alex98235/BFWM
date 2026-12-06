@@ -833,6 +833,20 @@ void WorkspaceDestroyIfEmpty(Monitor *mon, Workspace *workspace) {
    }
 }
 
+void DestroyEmptyWorkspaces(struct MainContext *main) {
+   for (size_t i = 0; i < main->monitors->Size(); i++) {
+      Monitor *mon = main->monitors->At(i);
+      while (true) {
+         size_t const before = mon->Workspaces().size();
+         for (size_t j = 0; j < mon->Workspaces().size(); j++) {
+            WorkspaceDestroyIfEmpty(mon, mon->Workspaces()[j]);
+         }
+         if (mon->Workspaces().size() == before)
+            break;
+      }
+   }
+}
+
 void WorkspaceActivateSimple(struct SharedState *shared,
                              struct MainContext *main, Monitor *mon,
                              Workspace *old_workspace, Workspace *new_workspace,

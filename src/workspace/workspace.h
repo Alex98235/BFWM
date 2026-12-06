@@ -284,6 +284,7 @@ auto FindWorkspaceById(struct SharedState *shared, struct MainContext *main,
                        size_t identifier) -> Workspace *;
 
 void WorkspaceDestroyIfEmpty(Monitor *mon, Workspace *workspace);
+void DestroyEmptyWorkspaces(struct MainContext *main);
 
 void WorkspaceActivateSimple(struct SharedState *shared,
                              struct MainContext *main, Monitor *mon,
