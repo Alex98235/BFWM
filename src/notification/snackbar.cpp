@@ -22,6 +22,7 @@
 #include "../logging/logger.h"
 #include "../monitor/monitor.h"
 #include "../win/win_utils.h"
+using namespace bfwm::win;
 #include "../workspace/workspace.h"
 
 #include <cmath>

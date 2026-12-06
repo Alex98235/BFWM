@@ -12,7 +12,13 @@
 
 #include <windows.h>
 
+/* Forward declarations (defined in core/shared_state.h, core/main_context.h) */
+struct SharedState;
+struct MainContext;
+
 /* Forward: the DPI registry is owned by the BFWM context. */
+
+namespace bfwm::win {
 
 /**
  * @brief Captures the current window style and extended style.
@@ -204,5 +210,7 @@ auto BFWMIsWindowShown(HWND hwnd) -> BOOL;
  * @return TRUE when the window does not scale for DPI
  */
 auto BFWMIsWindowDpiUnaware(HWND hwnd) -> BOOL;
+
+} // namespace bfwm::win
 
 #endif

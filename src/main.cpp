@@ -30,6 +30,7 @@
 #include "wm/wm_worker.h"
 #include "workspace/placement.h"
 #include "workspace/workspace.h"
+using namespace bfwm::win;
 #include <clocale>
 #include <consoleapi.h>
 #include <cstdio>

@@ -20,6 +20,7 @@
 #include "../logging/logger.h"
 #include "../math/rect.h"
 #include "../win/win_utils.h"
+using namespace bfwm::win;
 #include "../window/border/overlay.h"
 #include "../window/window.h"
 #include "../workspace/workspace.h"

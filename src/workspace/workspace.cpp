@@ -10,6 +10,7 @@
 #include "../monitor/monitor.h"
 #include "../transaction/transaction.h"
 #include "../win/win_utils.h"
+using namespace bfwm::win;
 #include "../window/border/border_manager.h"
 #include "../window/cloaking.h"
 #include "../window/filter.h"

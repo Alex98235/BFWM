@@ -10,6 +10,7 @@
 #include "../system/system_status.h"
 #include "../win/gdi_raii.h"
 #include "../win/win_utils.h"
+using namespace bfwm::win;
 #include "../window/window.h"
 #include "../workspace/workspace.h"
 #include "renderer/clay_gdi.h"
