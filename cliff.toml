@@ -1,0 +1,39 @@
+# git-cliff configuration for BFWM
+[changelog]
+# no changelog file — release notes are generated on-the-fly
+body = """
+{% for group, commits in commits | group_by(attribute="group") %}
+{% if group | trim | length > 0 %}
+### {{ group | upper_first }}
+{% endif %}
+{% for commit in commits %}
+- {{ commit.message | upper_first }}{% if commit.scope %}{% if commit.scope | trim | length > 0 %} _({{ commit.scope }})_{% endif %}{% endif %}
+{% endfor %}
+
+{% endfor %}
+"""
+
+[git]
+conventional_commits = true
+unconventional_commit_prefix = "misc"
+filter_unconventional = true
+split_commits = false
+
+# Parse conventional commit footers like "Closes #42", "Co-authored-by: ..."
+commit_parsers = [
+  { message = "^fix", group = "Fixes" },
+  { message = "^feat", group = "Features" },
+  { message = "^refactor", group = "Refactoring" },
+  { message = "^docs", group = "Documentation" },
+  { message = "^style", group = "Styling" },
+  { message = "^chore", group = "Chores" },
+  { message = "^test", group = "Testing" },
+  { message = "^ci", group = "CI" },
+  { message = "^perf", group = "Performance" },
+  { message = "^revert", group = "Revert" },
+  { skip = true, message = "^release" },
+]
+
+# Bump rules: default to patch; feats bump minor; breaking changes bump major
+bump_attributes = { major = { breaking = true }, minor = { features = true } }
+bump_pattern = "^(feat|fix|refactor|perf)\\([^)]+\\)!:"
