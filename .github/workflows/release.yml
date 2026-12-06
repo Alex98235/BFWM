@@ -65,6 +65,16 @@ jobs:
         shell: pwsh
         run: choco install innosetup --no-progress -y
 
+      - name: Install git-cliff
+        shell: pwsh
+        run: |
+          $url = "https://github.com/orhun/git-cliff/releases/latest/download/git-cliff-2.14.2-x86_64-pc-windows-msvc.zip"
+          $zip = "$env:TEMP\git-cliff.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
+          Expand-Archive $zip -DestinationPath "$env:ProgramFiles\git-cliff" -Force
+          # Add to GITHUB_PATH so subsequent steps can find it
+          echo "$env:ProgramFiles\git-cliff" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
       - name: Build installer
         shell: pwsh
         run: ./scripts/build_installer.ps1 -Version $env:VERSION
@@ -77,10 +87,19 @@ jobs:
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          RELEASE_BODY: D:\a\_temp\release_body.md
+        run: |
+          git fetch --tags --quiet origin
+          git-cliff --strip header --latest | Out-File -FilePath $env:RELEASE_BODY -Encoding utf8
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           name: BFWM ${{ env.VERSION }}
+          body_path: D:\a\_temp\release_body.md
           files: installer/output/BFWM-Setup-*.exe
           prerelease: ${{ contains(github.ref_name, '-') }}
-          generate_release_notes: true
           draft: false
