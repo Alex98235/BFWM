@@ -495,7 +495,7 @@ inline void MainLoop(SharedState *shared, WorkerContext *worker,
           * re-derivation pass (F11 / Alt+Enter that fire no event). Run after
           * the overlay reconcile has updated window state, so the bar follows
           * the new flags on the same cadence. */
-         Bar::SyncAll(shared, main);
+         Bar::SyncAll(main);
       }
 
       ProcessKeystrokes(shared, worker, main);

@@ -83,7 +83,7 @@ inline void FlushOverlayRings(struct MainContext *main) {
 }
 
 inline void ApplyOperation(struct SharedState *shared, struct MainContext *main,
-                           PendingOperation *operation) {
+                           PendingOperation const *operation) {
    switch (operation->type) {
 
    case OP_MOVE_WINDOW: {
@@ -95,7 +95,7 @@ inline void ApplyOperation(struct SharedState *shared, struct MainContext *main,
           .bottom = operation->op_types.move_rect.y +
                     operation->op_types.move_rect.height,
       };
-      Window *win = main->windows->FindByHwnd(operation->hwnd);
+      Window const *win = main->windows->FindByHwnd(operation->hwnd);
       if (win != nullptr)
          IssueMove(win, &r, shared, main);
       break;
@@ -548,7 +548,7 @@ void BFWMTransactionCommit(struct SharedState *shared,
    // Commit-end bar visibility sync: re-evaluates the should-hide predicate
    // for every monitor and converges bar show/hide. Runs unconditionally so
    // no fullscreen path can leave the bar stuck hidden.
-   Bar::SyncAll(shared, main);
+   Bar::SyncAll(main);
 
    // Clear the queue
    main->transaction.ClearOps();

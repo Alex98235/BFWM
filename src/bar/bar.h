@@ -252,12 +252,7 @@ class Bar {
     * ShouldHideForMonitor. Safe to call unconditionally at commit-end and
     * reconcile ticks — no dirty flag, no missed-raise-site bug class.
     */
-   static void SyncAll(struct SharedState *shared, struct MainContext *main);
-
-   /**
-    * @brief Ensure this bar stays at the top of the normal z-order tier.
-    */
-   void EnsureTopZ();
+   static void SyncAll(struct MainContext *main);
 
    /**
     * @brief Request a redraw of this bar window.

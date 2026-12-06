@@ -497,6 +497,24 @@ auto CALLBACK BarWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
    return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
+/// ShouldHideForMonitor — the bar hides iff the monitor's active workspace has
+/// an unmanaged-fullscreen window, or the focused window is fullscreen and
+/// lives on that monitor.
+inline auto ShouldHideForMonitor(struct MainContext const *main,
+                                 Monitor const *mon) -> BOOL {
+   Workspace const *active = mon->GetActiveWorkspace();
+   if (active != nullptr) {
+      for (Window const *w : active->Windows()) {
+         if (w->IsUnmanagedFullscreen() != FALSE)
+            return TRUE;
+         if ((w->GetHwnd() == main->focused_hwnd) &&
+             (w->IsFullscreen() != FALSE))
+            return TRUE;
+      }
+   }
+   return FALSE;
+}
+
 } // namespace
 
 auto Bar::OnCreate(HWND hwnd, LPARAM l_param) -> LRESULT {
@@ -1909,7 +1927,6 @@ auto Bar::Init() -> bool {
       }
    }
 
-   BFWMSetWindowZ(window, BFWM_Z_TOP);
    DebugW(L"Bar created on monitor %u at (%d,%d) %dx%d",
           mon->GetDisplayNumber(), bar_pos_x, bar_pos_y, bar_width, bar_height);
    return true;
@@ -1936,50 +1953,25 @@ void Bar::SetVisible(BOOL show) {
    }
    if (show != FALSE) {
       BFWMShowWindow(hwnd);
-      EnsureTopZ();
    } else {
       BFWMHideWindow(hwnd);
    }
    visible_ = show;
 }
 
-/// ShouldHideForMonitor — the bar hides iff the monitor's active workspace has
-/// an unmanaged-fullscreen window, or the focused window is fullscreen and
-/// lives on that monitor.
-static auto ShouldHideForMonitor(struct SharedState * /*shared*/,
-                                  struct MainContext *main, Monitor *mon)
-    -> BOOL {
-   Workspace *active = mon->GetActiveWorkspace();
-   if (active != nullptr) {
-      for (Window const *w : active->Windows()) {
-         if (w->IsUnmanagedFullscreen() != FALSE)
-            return TRUE;
-         if ((w->GetHwnd() == main->focused_hwnd) &&
-             (w->IsFullscreen() != FALSE))
-            return TRUE;
-      }
-   }
-   return FALSE;
-}
-
-void Bar::SyncAll(struct SharedState *shared, struct MainContext *main) {
+void Bar::SyncAll(struct MainContext *main) {
    for (size_t i = 0; i < main->monitors->Size(); i++) {
-      Monitor *mon = main->monitors->At(i);
+      Monitor const *mon = main->monitors->At(i);
       Bar *bar = mon->GetBar();
       if (bar == nullptr)
          continue;
-      bar->SetVisible(!ShouldHideForMonitor(shared, main, mon));
+      bar->SetVisible(static_cast<BOOL>(ShouldHideForMonitor(main, mon) == 0));
    }
 }
 
 void Bar::Update() {
    if ((hwnd != nullptr) && (IsWindow(hwnd) != 0))
       InvalidateRect(hwnd, nullptr, FALSE);
-}
-
-void Bar::EnsureTopZ() {
-   if (hwnd != nullptr)
-      BFWMSetWindowZ(hwnd, BFWM_Z_TOP);
 }
 
 void Bar::UpdateAll(SharedState * /*shared*/, MainContext *main) {
