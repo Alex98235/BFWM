@@ -47,6 +47,7 @@
 #include "../../notification/snackbar.h"
 #include "../../transaction/transaction.h"
 #include "../../win/win_utils.h"
+using namespace bfwm::win;
 #include "../../workspace/layouts/layout_api.h"
 
 enum {

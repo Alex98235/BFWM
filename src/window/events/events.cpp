@@ -9,6 +9,7 @@
 #include "../../notification/snackbar.h"
 #include "../../win/win_error.h"
 #include "../../win/win_utils.h"
+using namespace bfwm::win;
 #include "../../workspace/placement.h"
 #include "../../workspace/workspace.h"
 #include "../border/border_manager.h"

@@ -2,6 +2,7 @@
 #include "../core/main_context.h"
 #include "../core/shared_state.h"
 #include "../win/win_utils.h"
+using namespace bfwm::win;
 #include "../window/rules/rules.h"
 #include <array>
 #include <cstring>

@@ -4,6 +4,7 @@
 #include "../core/shared_state.h"
 #include "../logging/logger.h"
 #include "../win/win_utils.h"
+using namespace bfwm::win;
 #include "../window/border/overlay.h"
 #include "../window/window.h"
 #include "../workspace/placement.h"

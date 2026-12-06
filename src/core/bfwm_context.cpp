@@ -16,6 +16,7 @@
 #include "../notification/snackbar.h"
 #include "../transaction/transaction.h"
 #include "../win/win_utils.h"
+using namespace bfwm::win;
 #ifdef __cplusplus
 extern "C" {
 #endif

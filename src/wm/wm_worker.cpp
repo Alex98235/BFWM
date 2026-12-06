@@ -12,6 +12,7 @@
 #include "../win/com_raii.h"
 #include "../win/win_error.h"
 #include "../win/win_utils.h"
+using namespace bfwm::win;
 #include "../window/events/events.h"
 #include <handleapi.h>
 #include <minwindef.h>

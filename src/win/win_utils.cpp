@@ -12,6 +12,8 @@
 #include <winerror.h>
 #include <winnt.h>
 
+namespace bfwm::win {
+
 auto BFWMSetWindowPosEx(HWND hwnd, HWND insertAfter, const RECT *rect,
                         DWORD extraFlags) -> BOOL {
    return SetWindowPos(hwnd, insertAfter, rect->left, rect->top,
@@ -149,3 +151,5 @@ auto BFWMIsWindowDpiUnaware(HWND hwnd) -> BOOL {
        (AreDpiAwarenessContextsEqual(
             ctx, DPI_AWARENESS_CONTEXT_UNAWARE_GDISCALED) == TRUE));
 }
+
+} // namespace bfwm::win

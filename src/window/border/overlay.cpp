@@ -32,6 +32,7 @@
 #include "../../dpi/dpi.h"
 #include "../../logging/logger.h"
 #include "../../win/win_utils.h"
+using namespace bfwm::win;
 #include "../../workspace/placement.h"
 #include "../fullscreen/detect.h"
 
