@@ -24,6 +24,7 @@
 #include "tray/tray.h"
 #include "win/com_raii.h"
 #include "win/win_error.h"
+#include "win/win_utils.h"
 #include "window/border/overlay.h"
 #include "window/events/events.h"
 #include "wm/wm_worker.h"
@@ -494,7 +495,7 @@ inline void MainLoop(SharedState *shared, WorkerContext *worker,
           * re-derivation pass (F11 / Alt+Enter that fire no event). Run after
           * the overlay reconcile has updated window state, so the bar follows
           * the new flags on the same cadence. */
-         Bar::SyncAll(shared, main);
+         Bar::SyncAll(main);
       }
 
       ProcessKeystrokes(shared, worker, main);
@@ -566,10 +567,20 @@ inline void MainLoop(SharedState *shared, WorkerContext *worker,
    }
 }
 
+/// Reset every managed window's z-order to the normal band so Windows recency
+/// can take over once BFWM exits. This clears any HWND_TOP or HWND_BOTTOM
+/// residue left by LowerFullscreenWindows.
+inline void ResetWindowZOrder(MainContext *main) {
+   for (const auto &window : main->windows->Windows()) {
+      BFWMSetWindowZ(window->GetHwnd(), BFWM_Z_NOTOPMOST);
+   }
+}
+
 inline void ShutdownBFWM(SharedState *shared, MainContext *main) {
    if (!WMWorkerStop(main))
       BFWMLogLastError("Could not stop worker thread");
 
+   ResetWindowZOrder(main);
    RestoreFullscreenWindows(shared, main);
    RestoreDesktopState(shared, main);
    BFWMFree(shared, main);
@@ -596,6 +607,7 @@ inline void TryAttachParentConsole() {
    freopen("CONOUT$", "w", stderr);
    freopen("CONIN$", "r", stdin);
 }
+
 } // namespace
 
 auto main(int argc, char *argv[]) -> int {

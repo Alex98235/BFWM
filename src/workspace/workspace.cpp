@@ -61,9 +61,8 @@ auto FindWorkspaceConfig(struct SharedState *shared,
 
 namespace {
 
-inline void LowerFullscreenWindows(HWND hwnd, Workspace *hwnd_workspace,
-                                   struct SharedState *shared,
-                                   struct MainContext *main) {
+inline void LowerFullscreenWindows(HWND hwnd, Workspace const *hwnd_workspace,
+                                   struct MainContext const *main) {
    Window *target = main->windows->FindByHwnd(hwnd);
    if ((target == nullptr) || (target->IsFullscreen() == TRUE) ||
        (target->IsUnmanagedFullscreen() == TRUE))
@@ -82,11 +81,6 @@ inline void LowerFullscreenWindows(HWND hwnd, Workspace *hwnd_workspace,
          BFWMSetWindowZ(w->GetHwnd(), BFWM_Z_TOP);
       }
    }
-
-   // Ensure bar stays on top of raised tiled windows
-   Monitor *bar_mon = FindMonitorByWorkspace(shared, main, hwnd_workspace);
-   if ((bar_mon != nullptr) && (bar_mon->GetBar() != nullptr))
-      bar_mon->GetBar()->EnsureTopZ();
 }
 
 // ── Fullscreen transition helpers ──
@@ -403,10 +397,21 @@ void UpdateFocusTracking(HWND hwnd, struct SharedState *shared,
    // Defer layout to commit time (self-wraps if not in a transaction).
    hwnd_workspace->ApplyLayout(shared, main);
 
-   // When focusing a non-fullscreen window, lower any fullscreen
-   // windows on the workspace and raise all managed windows above
-   // them so the entire layout is visible.
-   LowerFullscreenWindows(hwnd, hwnd_workspace, shared, main);
+   // ── Workspace switch: restack z-order ──
+   // Only raise managed windows and lower fullscreen peers when the
+   // focused workspace actually changes.  Same-workspace focus events
+   // (clicking another tiled window on the same workspace) let Windows
+   // recency handle z-ordering — no need for a full HWND_TOP blast.
+   //
+   // shortcut: static cache is safe because UpdateFocusTracking always
+   // runs on the main thread.
+   {
+      static Workspace const *s_last_ws = nullptr;
+      if (hwnd_workspace != s_last_ws) {
+         s_last_ws = hwnd_workspace;
+         LowerFullscreenWindows(hwnd, hwnd_workspace, main);
+      }
+   }
 
    BarUpdateRequest(main, BAR_UPDATE_DIRTY);
 }
@@ -424,14 +429,14 @@ void WorkspaceHandleDesktopClick(struct SharedState *shared,
    if ((clicked != nullptr) && !IsShellSurface(clicked))
       return;
 
-   Monitor *mon = FindMonitorByPoint(shared, main, point);
+   Monitor const *mon = FindMonitorByPoint(shared, main, point);
    if ((mon == nullptr) || (mon->GetActiveWorkspace() == nullptr) ||
        mon->GetActiveWorkspace() == main->focused_workspace)
       return;
 
    main->focused_workspace = mon->GetActiveWorkspace();
 
-   Workspace *workspace = mon->GetActiveWorkspace();
+   Workspace const *workspace = mon->GetActiveWorkspace();
    HWND first = nullptr;
    if (workspace->GetEngine() != nullptr) {
       first = workspace->GetEngine()->get_closest_window(nullptr);
