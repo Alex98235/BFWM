@@ -69,7 +69,7 @@ if (-not $notes) {
 
 Write-Host "`n  Release $version  (from $head on $branch)`n" -ForegroundColor White
 if ($notes) {
-  Write-Host $notes
+  $notes -split "`r`n|`n" | ForEach-Object { Write-Host "  $_" }
 } else {
   Write-Host "  (no commits since the last tag)"
 }
