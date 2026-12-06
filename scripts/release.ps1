@@ -41,9 +41,8 @@ if (-not $cliff) {
   Die "git-cliff not found. Install: scoop install git-cliff"
 }
 
-try {
-  git fetch --tags --quiet origin 2>$null
-} catch {
+git fetch --tags --quiet origin 2>$null
+if ($LASTEXITCODE -ne 0) {
   Write-Warning "Could not fetch tags from origin; using local tags."
 }
 
@@ -55,10 +54,10 @@ if ($version -notmatch '^v\d+\.\d+\.\d+') {
   Die "git-cliff returned an unexpected version: '$version'"
 }
 
-try {
-  git rev-parse --verify --quiet "refs/tags/$version"
+$tagExists = git rev-parse --verify --quiet "refs/tags/$version" 2>$null
+if ($LASTEXITCODE -eq 0) {
   Die "Tag $version already exists."
-} catch {}
+}
 
 $head = git rev-parse --short HEAD
 $notes = & git-cliff --unreleased --strip header 2>$null
