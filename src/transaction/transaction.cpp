@@ -551,6 +551,10 @@ void BFWMTransactionCommit(struct SharedState *shared,
    // no fullscreen path can leave the bar stuck hidden.
    Bar::SyncAll(main);
 
+   // Commit-end empty workspace cleanup: destroy background workspaces
+   // that lost their last window during this transaction.
+   DestroyEmptyWorkspaces(main);
+
    main->transaction.ClearOps();
    main->transaction.SetInTransaction(FALSE);
 }
