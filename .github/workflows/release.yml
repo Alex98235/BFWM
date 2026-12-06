@@ -68,12 +68,13 @@ jobs:
       - name: Install git-cliff
         shell: pwsh
         run: |
+          $dir = "$env:RUNNER_TEMP\git-cliff"
+          md $dir -Force | Out-Null
           $url = "https://github.com/orhun/git-cliff/releases/latest/download/git-cliff-2.14.2-x86_64-pc-windows-msvc.zip"
           $zip = "$env:TEMP\git-cliff.zip"
           Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
-          Expand-Archive $zip -DestinationPath "$env:ProgramFiles\git-cliff" -Force
-          # Add to GITHUB_PATH so subsequent steps can find it
-          echo "$env:ProgramFiles\git-cliff" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          Expand-Archive $zip -DestinationPath $dir -Force
+          "$dir" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - name: Build installer
         shell: pwsh
