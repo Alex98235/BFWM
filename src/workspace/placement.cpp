@@ -2,15 +2,13 @@
  * @file placement.c
  * @brief Window placement pipeline.
  *
- * Consolidates the layout-move pass (PlacementApply) and the un-gated
- * single-shot move issue (PlacementIssueMove). The backpressure gate keeps at
- * most one move in flight per window: a move is re-issued only when the window
- * has landed at last_issued (or the stall timeout expired), so a slow app can
- * never accumulate a backlog of identical moves. IssueMove is the single place
- * that issues a layout move; the border ring is marked dirty there and the
- * commit-end flush syncs the ring to the live geometry every commit; the
- * placement landed path then re-marks the ring if an async move was in
- * flight, so the ring snaps to the landed rect on the next flush.
+ * PlacementApply feeds every managed window's desired rect into the
+ * WindowManager (which owns backpressure-gated async move convergence).
+ * IssueMove is the ungated single-shot variant for OP_MOVE_WINDOW and
+ * float-center moves. Both mark the overlay ring dirty so the commit-end
+ * flush syncs it to the latest geometry; WindowManager::Tick owns the
+ * actual SetWindowPos issues and landing checks, marking the ring dirty
+ * on each issue and on each landing.
  */
 
 #include "placement.h"
@@ -153,61 +151,24 @@ void ClampRectWithInsets(RECT *rect, RECT const *bounds,
    rect->bottom = visible.bottom + insets.bottom;
 }
 
-namespace {
-
 /**
- * @brief Issue a layout move for a window and record it as in-flight.
- *
- * The single place that issues a layout move. Does not interact with the
- * WindowManager convergence pass — that's handled internally by WM::Tick(). The border ring is marked dirty, not aimed:
- * the commit-end flush syncs it only once the move has landed, so the ring is
- * snapped to the landed rect when the placement pass observes the landing.
+ * @brief Issue a layout move for a window and record it in the WindowManager.
  *
  * The rect is issued through IssueRectWithDpiConversion: a DPI-unaware target
  * on a scaled monitor receives it in its own (logical) coordinate space so the
  * DWM composes it back to the exact physical rect; aware targets and
- * 100%-scale destinations are issued unchanged.
+ * 100%-scale destinations are issued unchanged. The overlay ring is not marked
+ * dirty here — WindowManager::Tick owns that on issue and landing.
  *
  * @param win    The window to move
  * @param rect   The desired frame rect (destination-monitor physical px)
  * @param shared The BFWM shared state
  * @param main   The main-thread context (DPI registry for the destination)
  */
-inline void IssueMove(Window *win, const RECT *rect, struct SharedState *shared,
-                      struct MainContext *main) {
+void IssueMove(Window const *win, const RECT *rect, struct SharedState *shared,
+               struct MainContext *main) {
    main->wm.MoveWindow(win->GetHwnd(), *rect, shared, main);
-   win->MarkOverlayDirty();
 }
-
-/**
- * @brief Backpressure-gated move issue for one window (layout pass).
- *
- * Skips when the window is already at the desired rect. Otherwise delegates
- * to WindowManager::MoveWindow which owns the backpressure gate. The
- * WindowManager's Tick() keeps re-running the workspace layout while any move
- * is in flight, guaranteeing the latest rect is issued as soon as it lands.
- *
- * Self-healing float: a window that repeatedly stalls without ever landing
- * (it refuses every issued rect) is converted to floating at its actual
- * rect after FLOAT_AFTER_FAILED_LANDINGS consecutive failures, so a clamped
- * app can never wedge the layout. The convergence pass redistributes the
- * freed slot; the user can re-tile with the float toggle.
- *
- * @param win       The window to consider
- * @param desired   The desired frame rect from the layout engine
- * @param workspace The window's workspace (engine removal on float)
- * @param shared       The BFWM shared state
- * @param main         The main-thread context
- */
-inline void MaybeIssueMove(Window *win, const RECT *desired,
-                           Workspace * /*workspace*/,
-                           struct SharedState *shared,
-                           struct MainContext *main) {
-   main->wm.MoveWindow(win->GetHwnd(), *desired, shared, main);
-   win->MarkOverlayDirty();
-}
-
-} // namespace
 
 /* DPI-unaware window on a scaled monitor lands a few px off the issued rect
  * and must not be treated as still in flight. */
@@ -249,7 +210,6 @@ void PlacementApply(Workspace *workspace, struct SharedState *shared,
       return;
    workspace->GetEngine()->apply();
 
-
    for (size_t i = 0; i < workspace->Windows().size(); i++) {
       HWND hwnd = workspace->Windows()[i]->GetHwnd();
       if (IsWindowManagedByLayout(workspace->Windows()[i]) == FALSE)
@@ -270,7 +230,7 @@ void PlacementApply(Workspace *workspace, struct SharedState *shared,
           * fullscreen) later clears without a re-insert event. Re-insert it
           * now; the engine's insert only mutates its own tree/list, never
           * workspace->Windows(), so it is safe to call while iterating that
-          * vector. If the re-query still fails, skip as before (defensive). */
+          * vector. */
          workspace->GetEngine()->insert(hwnd, main->focused_hwnd);
          if (!workspace->GetEngine()->get_rect(hwnd, &desired_rect)) {
             Error("No valid rect for window: %p", hwnd);
@@ -278,14 +238,9 @@ void PlacementApply(Workspace *workspace, struct SharedState *shared,
          }
       }
 
-      MaybeIssueMove(workspace->Windows()[i], &desired_rect, workspace, shared,
-                     main);
+      main->wm.MoveWindow(workspace->Windows()[i]->GetHwnd(), desired_rect,
+                          shared, main);
    }
-}
-
-void PlacementIssueMove(Window *win, const RECT *rect,
-                        struct SharedState *shared, struct MainContext *main) {
-   IssueMove(win, rect, shared, main);
 }
 
 void AdoptStuckLayouts(struct SharedState *shared, struct MainContext *main) {
@@ -301,7 +256,7 @@ void AdoptStuckLayouts(struct SharedState *shared, struct MainContext *main) {
 
    for (Window *win : workspace->Windows()) {
       /* Only a window that has repeatedly failed to land is a candidate. The
-       * count is incremented by MaybeIssueMove on every stalled re-issue and is
+       * count is incremented on every stalled re-issue and is
        * immune to the loop resetting LastIssueTime. */
       if (main->wm.StuckFailuresOf(win->GetHwnd()) < ADOPT_AFTER_FAILURES)
          continue;
@@ -355,11 +310,8 @@ void AdoptStuckLayouts(struct SharedState *shared, struct MainContext *main) {
               win->GetHwnd(), adopt_rect)) != FALSE) {
          adopted = TRUE;
          main->wm.ClearStuck(win->GetHwnd());
-         /* The window already sits at its adopted rect, so no move is issued
-          * and MaybeIssueMove's landed path won't re-mark the ring (it only
-          * does so when the in-flight flag was set). Mark it dirty here so the
-          * commit-end flush snaps the border to the new rect instead of
-          * waiting for an unrelated event to dirty it. */
+         /* The window already sits at its adopted rect — no move is issued.
+          * Mark it dirty so the commit-end flush snaps the border. */
          win->MarkOverlayDirty();
          DebugW(L"Adopted window %p (%ls): layout adjusted to its actual rect",
                 win->GetHwnd(), win->GetTitle().c_str());
@@ -367,13 +319,9 @@ void AdoptStuckLayouts(struct SharedState *shared, struct MainContext *main) {
    }
 
    if (adopted != FALSE) {
-      /* The tree changed, so relayout: this issues the moves that pull every
-       * window (the adopted one and its resized siblings) onto their new slots
-       * and refreshes their borders. Do NOT clear moves_in_flight afterwards -
-       * PlacementApply has already recomputed it, and when the stall timer has
-       * not elapsed the adopted move is DEFERred and needs the convergence
-       * pass to land. Forcing the flag off would strand the new layout
-       * un-applied until the next unrelated interaction. */
+      /* The tree changed, so relayout: pull every window onto its new slot
+       * and refresh borders. The WindowManager convergence pass handles
+       * re-issue for any window that has not landed yet. */
       workspace->ApplyLayout(shared, main);
       /* One toast per pass (not per window) so a multi-window pass can't spam.
        * The per-window detail stays in the Debug terminal log above. */

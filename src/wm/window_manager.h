@@ -16,16 +16,16 @@ class Window;
 // on the first pass.
 
 enum WmMoveState {
-   WM_IDLE = 0,       // Converged: no work to do
-   WM_PENDING,        // MoveWindow() called, not yet issued to Win32
-   WM_IN_FLIGHT,      // SetWindowPos issued, awaiting landing
+   WM_IDLE = 0,  // Converged: no work to do
+   WM_PENDING,   // MoveWindow() called, not yet issued to Win32
+   WM_IN_FLIGHT, // SetWindowPos issued, awaiting landing
 };
 
 struct WmMoveEntry {
    WmMoveState state = WM_IDLE;
-   RECT desired = {};        // Latest rect from the layout engine
-   RECT pending = {};        // Overwritten on every MoveWindow call while in flight
-   RECT last_issued = {};    // Rect sent to SetWindowPos
+   RECT desired = {}; // Latest rect from the layout engine
+   RECT pending = {}; // Overwritten on every MoveWindow call while in flight
+   RECT last_issued = {}; // Rect sent to SetWindowPos
    ULONGLONG issue_time = 0;
    int stuck_failures = 0;
    BOOL cross_monitor_trust = FALSE;
@@ -62,8 +62,8 @@ class WindowManager {
     * @param shared Context for DPI conversion and monitor lookup
     * @param main   Main-thread context
     */
-   void MoveWindow(HWND hwnd, const RECT &rect,
-                   struct SharedState *shared, struct MainContext *main);
+   void MoveWindow(HWND hwnd, const RECT &rect, struct SharedState *shared,
+                   struct MainContext *main);
 
    /**
     * @brief Run one convergence tick (called from MainLoop).
@@ -113,11 +113,12 @@ class WindowManager {
    auto FindOrCreate(HWND hwnd) -> Slot *;
 
    /// Issue a SetWindowPos for the given entry and transition to IN_FLIGHT.
-   void Issue(Slot *slot, struct SharedState *shared, struct MainContext *main);
+   static void Issue(Slot *slot, struct SharedState *shared,
+                     struct MainContext *main);
 
    /// Check landing for an IN_FLIGHT entry; transition to IDLE if settled.
-   void CheckLanding(Slot *slot, struct SharedState *shared,
-                     struct MainContext *main);
+   static void CheckLanding(Slot *slot, struct SharedState *shared,
+                            struct MainContext *main);
 };
 
 #endif /* BFWM_WINDOW_MANAGER_H */

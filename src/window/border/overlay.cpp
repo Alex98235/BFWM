@@ -1202,8 +1202,7 @@ void Overlay::overlay_sync_strips(const RECT *efb, const OverlayInsets *insets,
 /* Sync the ring to the target's live geometry through the change-gate. The
  * target is NOT guaranteed to be at rest — the EFB may be stale during an
  * in-flight async move. The ring converges to the correct position when the
- * placement landed path re-marks it dirty after the move lands (see
- * MaybeIssueMove in placement.cpp). */
+ * WindowManager::Tick re-marks it dirty on landing. */
 void Overlay::overlay_sync_position(BOOL suppress) {
    for (int index = 0; index < OVERLAY_STRIP_COUNT; index++) {
       if (IsWindow(this->surfaces[index].hwnd) == 0) {
@@ -1271,7 +1270,7 @@ void Overlay::overlay_sync_position(BOOL suppress) {
    /* The EFB and the inset measurement come from the same live Win32 call, so
     * the chrome deltas are correct regardless of whether the window is
     * mid-move. The ring frame itself may be stale; it converges after the
-    * placement landed path re-marks dirty (see MaybeIssueMove). */
+    * WindowManager::Tick re-marks the ring dirty on landing. */
    OverlayInsets insets = {.left = 0, .top = 0, .right = 0, .bottom = 0};
    overlay_measure_insets(this->target, &efb, &insets);
    overlay_sync_strips(&efb, &insets, gate_cloaked, was_visible);
