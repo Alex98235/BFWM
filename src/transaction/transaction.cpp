@@ -95,10 +95,9 @@ inline void ApplyOperation(struct SharedState *shared, struct MainContext *main,
           .bottom = operation->op_types.move_rect.y +
                     operation->op_types.move_rect.height,
       };
-      // Ungated single-shot issue (no backpressure) — see placement.h.
       Window *win = main->windows->FindByHwnd(operation->hwnd);
       if (win != nullptr)
-         PlacementIssueMove(win, &r, shared, main);
+         IssueMove(win, &r, shared, main);
       break;
    }
 

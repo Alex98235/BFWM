@@ -27,7 +27,7 @@ inline auto RectLanded(RECT current, RECT target, int tol) -> BOOL {
 
 /// Tolerance helper: delegates to the existing DpiRoundingTolerance.
 inline int RoundingTol(struct SharedState *shared, struct MainContext *main,
-                        HWND hwnd) {
+                       HWND hwnd) {
    if ((shared == nullptr) || (main->dpi == nullptr))
       return 0;
    return DpiRoundingTolerance(shared, main, hwnd);
@@ -41,17 +41,15 @@ inline int RoundingTol(struct SharedState *shared, struct MainContext *main,
 
 WindowManager::WindowManager() {}
 
-WindowManager::~WindowManager() {
-   free(slots_);
-}
+WindowManager::~WindowManager() { free(slots_); }
 
 /* ------------------------------------------------------------------ */
 /*  Public API                                                          */
 /* ------------------------------------------------------------------ */
 
 void WindowManager::MoveWindow(HWND hwnd, const RECT &rect,
-                                struct SharedState * /*shared*/,
-                                struct MainContext * /*main*/) {
+                               struct SharedState * /*shared*/,
+                               struct MainContext * /*main*/) {
    Slot *slot = FindOrCreate(hwnd);
    if (slot == nullptr)
       return;
@@ -67,8 +65,8 @@ void WindowManager::MoveWindow(HWND hwnd, const RECT &rect,
    }
 }
 
-auto WindowManager::Tick(struct SharedState *shared,
-                          struct MainContext *main) -> BOOL {
+auto WindowManager::Tick(struct SharedState *shared, struct MainContext *main)
+    -> BOOL {
    BOOL busy = FALSE;
 
    for (size_t i = 0; i < count_; i++) {
@@ -164,10 +162,10 @@ auto WindowManager::FindOrCreate(HWND hwnd) -> Slot * {
       return s;
 
    if (count_ == capacity_) {
-      size_t new_cap =
+      size_t const new_cap =
           (capacity_ == 0) ? kInitialCapacity : capacity_ * 2;
-      auto *new_slots = static_cast<Slot *>(
-          realloc(slots_, new_cap * sizeof(Slot)));
+      auto *new_slots =
+          static_cast<Slot *>(realloc(slots_, new_cap * sizeof(Slot)));
       if (new_slots == nullptr)
          return nullptr;
       slots_ = new_slots;
@@ -178,22 +176,17 @@ auto WindowManager::FindOrCreate(HWND hwnd) -> Slot * {
    return &slots_[count_++];
 }
 
-void WindowManager::Issue(Slot *slot,
-                           struct SharedState *shared,
-                           struct MainContext *main) {
+void WindowManager::Issue(Slot *slot, struct SharedState *shared,
+                          struct MainContext *main) {
    WmMoveEntry *m = &slot->move;
    HWND hwnd = slot->hwnd;
-
-   // Use desired (may have been updated while pending)
    RECT to_issue = m->desired;
-
-   // Cross-monitor detection
    HMONITOR src = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
    HMONITOR dst = MonitorFromRect(&to_issue, MONITOR_DEFAULTTONEAREST);
    m->cross_monitor_trust = static_cast<BOOL>(src != dst);
 
    IssueRectWithDpiConversion(shared, main, hwnd, dst, to_issue,
-                               BFWMApplyLayoutPosition);
+                              BFWMApplyLayoutPosition);
 
    m->last_issued = to_issue;
    m->issue_time = GetTickCount64();
@@ -205,9 +198,8 @@ void WindowManager::Issue(Slot *slot,
       win->MarkOverlayDirty();
 }
 
-void WindowManager::CheckLanding(Slot *slot,
-                                  struct SharedState *shared,
-                                  struct MainContext *main) {
+void WindowManager::CheckLanding(Slot *slot, struct SharedState *shared,
+                                 struct MainContext *main) {
    WmMoveEntry *m = &slot->move;
    HWND hwnd = slot->hwnd;
    int tol = RoundingTol(shared, main, hwnd);
@@ -217,12 +209,9 @@ void WindowManager::CheckLanding(Slot *slot,
       return; // can't read rect — stay IN_FLIGHT
 
    if (RectLanded(current, m->last_issued, tol) != FALSE) {
-      // Move landed.  If a new desired arrived while in flight, drain it now.
       if (RectLanded(m->desired, m->last_issued, tol) == FALSE) {
-         // Desired changed — re-issue immediately
          m->state = WM_PENDING;
       } else {
-         // Converged — self-clear
          m->state = WM_IDLE;
          m->issue_time = 0;
          m->stuck_failures = 0;
@@ -235,23 +224,17 @@ void WindowManager::CheckLanding(Slot *slot,
       return;
    }
 
-   // Not at the issued rect.  Check cross-monitor trust.
    if (m->cross_monitor_trust != FALSE) {
       HMONITOR cur = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-      HMONITOR dst = MonitorFromRect(&m->last_issued,
-                                      MONITOR_DEFAULTTONEAREST);
-      if (cur == dst) {
-         // Reached destination monitor — clear trust
+      HMONITOR dst = MonitorFromRect(&m->last_issued, MONITOR_DEFAULTTONEAREST);
+      if (cur == dst)
          m->cross_monitor_trust = FALSE;
-      }
    }
 
-   // Stall gate
    ULONGLONG const elapsed = GetTickCount64() - m->issue_time;
    if (elapsed < MOVE_STALL_TIMEOUT_MS)
-      return; // still waiting
+      return;
 
-   // Stalled — re-issue
    m->stuck_failures++;
    m->state = WM_PENDING;
 }

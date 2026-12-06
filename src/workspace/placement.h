@@ -2,11 +2,11 @@
  * @file placement.h
  * @brief Window placement pipeline.
  *
- * Consolidates the backpressure-gated layout-move pass (PlacementApply) and
- * the un-gated single-shot move issue (PlacementIssueMove). The backpressure
- * gate keeps at most one move in flight per window (see IssueMove /
- * MaybeIssueMove in placement.cpp), and the shared IssueMove is the single
- * place that pairs the issued rect with the border ring's dirty marking.
+ * Exposes PlacementApply (layout-move pass for all managed windows on a
+ * workspace) and IssueMove (ungated single-shot move issue). Both delegate
+ * to the WindowManager for backpressure-gated async move convergence. The
+ * overlay ring is marked dirty on issue; the commit-end flush syncs it to
+ * the latest geometry.
  */
 
 #ifndef BFWM_PLACEMENT_H
@@ -103,20 +103,19 @@ void PlacementApply(Workspace *workspace, struct SharedState *shared,
                     struct MainContext *main);
 
 /**
- * @brief Ungated single-shot move issue (no backpressure gate).
+ * @brief Issue a layout move for one window (ungated, single-shot).
  *
- * Issues a move directly, bypassing the convergence pass. Used for
- * single-shot paths that should not trigger the convergence loop
- * (OP_MOVE_WINDOW, floating-center moves). The border ring is marked
- * dirty here; the commit-end flush syncs to the latest geometry.
+ * The overlay ring is not marked dirty here — WindowManager::Tick owns
+ * that on issue and landing. Used for single-shot paths that do not go through
+ * the WindowManager convergence pass (OP_MOVE_WINDOW, floating-center moves).
  *
  * @param win  The window to move
- * @param rect The desired frame rect
+ * @param rect The desired frame rect (destination-monitor physical px)
  * @param shared  The BFWM shared state
- * @param main    The main-thread context (unused except for API symmetry)
+ * @param main    The main-thread context (DPI registry for the destination)
  */
-void PlacementIssueMove(Window *win, const RECT *rect,
-                        struct SharedState *shared, struct MainContext *main);
+void IssueMove(Window const *win, const RECT *rect, struct SharedState *shared,
+               struct MainContext *main);
 
 /**
  * @brief Check the focused workspace for windows that persistently refuse
