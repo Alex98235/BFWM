@@ -9,7 +9,6 @@ body = """
 {% for commit in commits %}
 - {{ commit.message | upper_first }}{% if commit.scope %}{% if commit.scope | trim | length > 0 %} _({{ commit.scope }})_{% endif %}{% endif %}
 {% endfor %}
-
 {% endfor %}
 """
 
