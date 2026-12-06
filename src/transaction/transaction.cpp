@@ -538,11 +538,12 @@ void BFWMTransactionCommit(struct SharedState *shared,
       }
    }
 
-   // Commit-end overlay flush: reconcile and sync every ring; a dirty strip is
-   // repainted and presented through UpdateLayeredWindow. ForceDwmComposite
-   // below (DwmFlush) waits for DWM to compose the result. The last color of
-   // the commit wins (focus marks at Pass 9/10 override the relayout
-   // inactives of Pass 4/6).
+   // Commit-end DWM flush: wait for DWM to process pending SetWindowPos calls
+   // before the overlay reads Extended Frame Bounds.
+   // DWM can lag beyond the commit boundary and the overlay snaps
+   // to a stale position.
+   ForceDwmComposite();
+
    FlushOverlayRings(main);
 
    // Commit-end bar visibility sync: re-evaluates the should-hide predicate
@@ -550,11 +551,8 @@ void BFWMTransactionCommit(struct SharedState *shared,
    // no fullscreen path can leave the bar stuck hidden.
    Bar::SyncAll(main);
 
-   // Clear the queue
    main->transaction.ClearOps();
    main->transaction.SetInTransaction(FALSE);
-
-   ForceDwmComposite();
 }
 
 void DrainEventQueue(SharedState *shared, WorkerContext *worker,

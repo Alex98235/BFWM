@@ -1,14 +1,10 @@
 #include "window_manager.h"
-#include "../bar/bar.h"
 #include "../core/main_context.h"
 #include "../core/shared_state.h"
-#include "../logging/logger.h"
 #include "../win/win_utils.h"
 using namespace bfwm::win;
-#include "../window/border/overlay.h"
 #include "../window/window.h"
 #include "../workspace/placement.h"
-#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 
@@ -20,15 +16,15 @@ constexpr ULONGLONG MOVE_CHECK_INTERVAL_MS = 33;
 /// True when current_rect matches the target rect within tolerance.
 inline auto RectLanded(RECT current, RECT target, int tol) -> BOOL {
    return static_cast<BOOL>(
-       (std::abs(static_cast<LONG>(current.left - target.left)) <= tol) &&
-       (std::abs(static_cast<LONG>(current.top - target.top)) <= tol) &&
-       (std::abs(static_cast<LONG>(current.right - target.right)) <= tol) &&
-       (std::abs(static_cast<LONG>(current.bottom - target.bottom)) <= tol));
+       (std::abs((current.left - target.left)) <= tol) &&
+       (std::abs((current.top - target.top)) <= tol) &&
+       (std::abs((current.right - target.right)) <= tol) &&
+       (std::abs((current.bottom - target.bottom)) <= tol));
 }
 
 /// Tolerance helper: delegates to the existing DpiRoundingTolerance.
-inline int RoundingTol(struct SharedState *shared, struct MainContext *main,
-                       HWND hwnd) {
+inline auto RoundingTol(struct SharedState *shared, struct MainContext *main,
+                        HWND hwnd) -> int {
    if ((shared == nullptr) || (main->dpi == nullptr))
       return 0;
    return DpiRoundingTolerance(shared, main, hwnd);
@@ -40,7 +36,7 @@ inline int RoundingTol(struct SharedState *shared, struct MainContext *main,
 /*  Ctor / Dtor                                                         */
 /* ------------------------------------------------------------------ */
 
-WindowManager::WindowManager() {}
+WindowManager::WindowManager() = default;
 
 WindowManager::~WindowManager() { free(slots_); }
 
@@ -56,7 +52,9 @@ void WindowManager::MoveWindow(HWND hwnd, const RECT &rect,
       return;
 
    if (slot->move.state == WM_IDLE) {
-      // No move in flight — go straight to PENDING
+      if (EqualRect(&slot->move.desired, &rect) != FALSE)
+         return;
+
       slot->move.desired = rect;
       slot->move.pending = {};
       slot->move.state = WM_PENDING;
@@ -102,7 +100,7 @@ auto WindowManager::Tick(struct SharedState *shared, struct MainContext *main)
    /* Re-run focused workspace layout while busy — ensures the next desired
     * rect is computed and fed to MoveWindow as soon as a move lands. */
    if ((busy != FALSE) && (main->focused_workspace != nullptr)) {
-      ULONGLONG now = GetTickCount64();
+      const ULONGLONG now = GetTickCount64();
       if (now >= move_check_deadline_) {
          move_check_deadline_ = now + MOVE_CHECK_INTERVAL_MS;
          main->focused_workspace->ApplyLayout(shared, main);
@@ -125,7 +123,7 @@ auto WindowManager::Tick(struct SharedState *shared, struct MainContext *main)
 }
 
 auto WindowManager::StuckFailuresOf(HWND hwnd) -> int {
-   Slot *slot = Find(hwnd);
+   Slot const *slot = Find(hwnd);
    return (slot != nullptr) ? slot->move.stuck_failures : 0;
 }
 
@@ -181,7 +179,7 @@ void WindowManager::Issue(Slot *slot, struct SharedState *shared,
                           struct MainContext *main) {
    WmMoveEntry *m = &slot->move;
    HWND hwnd = slot->hwnd;
-   RECT to_issue = m->desired;
+   const RECT to_issue = m->desired;
    HMONITOR src = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
    HMONITOR dst = MonitorFromRect(&to_issue, MONITOR_DEFAULTTONEAREST);
    m->cross_monitor_trust = static_cast<BOOL>(src != dst);
@@ -203,11 +201,11 @@ void WindowManager::CheckLanding(Slot *slot, struct SharedState *shared,
                                  struct MainContext *main) {
    WmMoveEntry *m = &slot->move;
    HWND hwnd = slot->hwnd;
-   int tol = RoundingTol(shared, main, hwnd);
+   const int tol = RoundingTol(shared, main, hwnd);
 
    RECT current = {};
    if (GetWindowRect(hwnd, &current) == FALSE)
-      return; // can't read rect — stay IN_FLIGHT
+      return; // can't read rect
 
    if (RectLanded(current, m->last_issued, tol) != FALSE) {
       if (RectLanded(m->desired, m->last_issued, tol) == FALSE) {
@@ -220,8 +218,9 @@ void WindowManager::CheckLanding(Slot *slot, struct SharedState *shared,
       }
 
       Window *win = main->windows->FindByHwnd(hwnd);
-      if (win != nullptr)
+      if (win != nullptr) {
          win->MarkOverlayDirty();
+      }
       return;
    }
 
