@@ -23,8 +23,8 @@
 #include "../transaction/transaction.h"
 #include "../window/rules/rules.h"
 #include "../window/window.h"
-#include "../workspace/workspace.h"
 #include "../wm/window_manager.h"
+#include "../workspace/workspace.h"
 
 #include "focus_intent.h"
 

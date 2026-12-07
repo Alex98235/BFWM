@@ -5,10 +5,10 @@
 /* ------------------------------------------------------------------ */
 
 SpscQueue::SpscQueue() {
-   wake_event_ = CreateEventW(nullptr,   // security attributes
-                              FALSE,     // auto-reset (FALSE: auto, TRUE: manual)
-                              FALSE,     // initial state: non-signalled
-                              nullptr);  // unnamed
+   wake_event_ = CreateEventW(nullptr, // security attributes
+                              FALSE,   // auto-reset (FALSE: auto, TRUE: manual)
+                              FALSE,   // initial state: non-signalled
+                              nullptr); // unnamed
 }
 
 SpscQueue::~SpscQueue() {
